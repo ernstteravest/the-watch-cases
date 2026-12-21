@@ -8,6 +8,7 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/beheer
   const { admin } = await requireAdmin();
   const items: NavItem[] = [
     { href: "/beheer", label: "Overzicht" },
+    ...(can(admin, "orders.read") ? [{ href: "/beheer/bestellingen", label: "Bestellingen" }] : []),
     ...(can(admin, "users.manage") ? [{ href: "/beheer/beheerders", label: "Beheerders" }] : []),
     ...(can(admin, "audit.read") ? [{ href: "/beheer/logboek", label: "Logboek" }] : []),
     { href: "/beheer/account", label: "Mijn account" },

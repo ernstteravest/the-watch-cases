@@ -104,3 +104,55 @@ export function verifyStripeSignature(
     return given.length === expected.length && timingSafeEqual(given, expected);
   });
 }
+
+async function stripeRequest<T>(method: "GET" | "POST", path: string, body?: URLSearchParams, idempotencyKey?: string): Promise<T> {
+  const status = stripeStatus();
+  if (!status.available) throw new Error(`Payments unavailable: ${status.reason}`);
+  const res = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
+      ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+    },
+    body,
+  });
+  const json = (await res.json()) as T & { error?: { message?: string } };
+  if (!res.ok) throw new Error(`Stripe: ${json.error?.message ?? res.status}`);
+  return json;
+}
+
+/** The payment (PaymentIntent id) behind a Checkout Session, needed to refund it. */
+export async function checkoutPaymentIntent(sessionId: string): Promise<string | null> {
+  const session = await stripeRequest<{ payment_intent?: string | null }>("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`);
+  return session.payment_intent ?? null;
+}
+
+export type RefundInput = { paymentIntent: string; amountCents: number; orderId: string; orderNumber: string; idempotencyKey: string };
+export type RefundResult = { id: string; status: "pending" | "succeeded" | "failed" | "cancelled" };
+
+/** Refund form for Stripe. Stripe's own reason field only knows three values, so our reason stays in /beheer. */
+export function refundForm(input: RefundInput): URLSearchParams {
+  return toStripeForm({
+    payment_intent: input.paymentIntent,
+    amount: input.amountCents,
+    metadata: { order_id: input.orderId, order_number: input.orderNumber },
+  });
+}
+
+/** Maps Stripe's refund statuses to ours ("requires_action" counts as still on its way). */
+export function refundStatus(stripe: string): RefundResult["status"] {
+  if (stripe === "succeeded") return "succeeded";
+  if (stripe === "failed") return "failed";
+  if (stripe === "canceled") return "cancelled";
+  return "pending";
+}
+
+/**
+ * Returns (part of) a payment. The idempotency key makes a double click or
+ * a retried request refund only once.
+ */
+export async function createStripeRefund(input: RefundInput): Promise<RefundResult> {
+  const refund = await stripeRequest<{ id: string; status: string }>("POST", "refunds", refundForm(input), `refund-${input.idempotencyKey}`);
+  return { id: refund.id, status: refundStatus(refund.status) };
+}

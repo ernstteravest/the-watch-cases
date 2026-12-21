@@ -89,6 +89,9 @@ do $$ begin
 end $$;
 reset role;
 
+-- The test order must be paid (in real use only the payment webhook does this).
+update public.orders set status = 'paid';
+
 -- ── Support (MFA): orders and customers, nothing else ─────────────
 set role authenticated;
 set request.jwt.claims to '{"sub":"00000000-0000-0000-0000-00000000000d","aal":"aal2"}';

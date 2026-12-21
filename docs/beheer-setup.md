@@ -89,6 +89,34 @@ Gratis bescherming tegen automatische inlogpogingen.
 
 Zonder Turnstile werkt inloggen ook; dan beschermen alleen de limieten op het aantal pogingen.
 
+## 5. Bestellingen (stap 6)
+
+Draai eerst `supabase/migrations/20261221100000_order_management.sql` (SQL Editor → New query → Run).
+
+**Werkwijze in `/beheer` → Bestellingen**
+
+1. *Betaald*: bevat de bestelling een logo, keur het eerst goed (of neem contact op met de klant).
+2. *Productie starten*.
+3. *Markeren als verzonden*: kies de vervoerder, vul de track & trace-code in en plak eventueel de
+   volglink. Laat het vinkje aan om de klant automatisch te mailen.
+4. *Markeren als afgeleverd*.
+
+Elke stap kan één stap worden teruggezet. Een bestelling wordt nooit met de hand "Betaald": dat
+doet alleen de bevestiging van Stripe.
+
+**Wat pas werkt als de koppelingen aan staan**
+
+- *Verzendmail aan de klant*: zodra `RESEND_API_KEY` en `EMAIL_FROM` zijn ingesteld. Tot die tijd
+  meldt beheer dat er geen e-mail is verstuurd.
+- *Terugbetalen en annuleren van betaalde bestellingen*: zodra Stripe is gekoppeld. Voeg in Stripe
+  bij het webhook-endpoint `https://<uw-site>/api/webhooks/stripe` ook de gebeurtenis
+  **`refund.updated`** toe, naast `checkout.session.completed` en
+  `checkout.session.async_payment_succeeded`.
+- Doe terugbetalingen altijd via `/beheer`, niet in het Stripe-dashboard: alleen dan staan ze
+  bij de bestelling, in het logboek en later in de export voor de boekhouder.
+
+Onbetaalde bestellingen kunnen altijd worden geannuleerd; er hoeft dan niets terug.
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.

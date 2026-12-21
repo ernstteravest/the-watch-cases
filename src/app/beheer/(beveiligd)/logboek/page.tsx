@@ -84,7 +84,14 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/beheer/
                   <td className={cn("px-4 py-3", warningActions.has(e.action) && "font-semibold text-accent-strong")}>
                     {auditLabel(e.action)}
                   </td>
-                  <td className="px-4 py-3 text-body">{describeDetails(e.details, roleNames)}</td>
+                  <td className="px-4 py-3 text-body">
+                    {describeDetails(e.details, roleNames)}
+                    {e.entity === "order" && e.entity_id && (
+                      <NextLink href={`/beheer/bestellingen/${e.entity_id}`} prefetch={false} className="ml-2 font-semibold text-accent hover:underline">
+                        Bestelling →
+                      </NextLink>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

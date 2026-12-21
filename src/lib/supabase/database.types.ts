@@ -59,9 +59,20 @@ export type OrderRow = {
   requires_logo_review: boolean;
   logo_approved_at: string | null;
   logo_review_note: string | null;
+  logo_approved_by: string | null;
+  carrier: Carrier | null;
+  tracking_code: string | null;
+  tracking_url: string | null;
+  shipped_at: string | null;
+  delivered_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  shipped_email_sent_at: string | null;
   created_at: string;
   updated_at: string;
 };
+
+export type Carrier = "postnl" | "dhl" | "dpd" | "ups" | "gls" | "other";
 
 export type ShippingRateRow = {
   country: "NL" | "BE" | "DE";
@@ -81,6 +92,7 @@ export type OrderItemRow = {
   configuration: Json;
   engraving_text: string | null;
   design_url: string | null;
+  line_number: number | null;
   logo_original_path: string | null;
   logo_preview_path: string | null;
   created_at: string;
@@ -158,6 +170,7 @@ export type PaymentRow = {
   status: "pending" | "succeeded" | "failed" | "cancelled";
   method: string | null;
   failure_reason: string | null;
+  reason: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -292,12 +305,28 @@ export type Database = {
               | "requires_logo_review"
               | "logo_approved_at"
             >
+          >,
+        Partial<
+          Pick<
+            OrderRow,
+            | "status"
+            | "notes"
+            | "logo_approved_at"
+            | "logo_review_note"
+            | "carrier"
+            | "tracking_code"
+            | "tracking_url"
+            | "cancel_reason"
+            | "shipped_email_sent_at"
+            | "payment_provider"
+            | "payment_reference"
           >
+        >
       >;
       order_items: Table<
         OrderItemRow,
-        Omit<OrderItemRow, "id" | "created_at" | "engraving_text" | "design_url" | "logo_original_path" | "logo_preview_path"> &
-          Partial<Pick<OrderItemRow, "engraving_text" | "design_url" | "logo_original_path" | "logo_preview_path">>
+        Omit<OrderItemRow, "id" | "created_at" | "engraving_text" | "design_url" | "logo_original_path" | "logo_preview_path" | "line_number"> &
+          Partial<Pick<OrderItemRow, "engraving_text" | "design_url" | "logo_original_path" | "logo_preview_path" | "line_number">>
       >;
       shipping_rates: Table<ShippingRateRow, Pick<ShippingRateRow, "country"> & Partial<Omit<ShippingRateRow, "country">>>;
       newsletter_subscribers: Table<
@@ -322,7 +351,8 @@ export type Database = {
       payments: Table<
         PaymentRow,
         Pick<PaymentRow, "order_id" | "provider" | "kind" | "provider_ref" | "amount_cents" | "status"> &
-          Partial<Pick<PaymentRow, "method" | "failure_reason" | "created_by">>
+          Partial<Pick<PaymentRow, "method" | "failure_reason" | "created_by" | "reason">>,
+        Partial<Pick<PaymentRow, "status" | "failure_reason">>
       >;
       media: Table<
         MediaRow,

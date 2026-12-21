@@ -1,7 +1,7 @@
 import "server-only";
 import type { Locale } from "@/i18n/config";
 import type { Db } from "@/lib/supabase/server";
-import type { Json, OrderStatus } from "@/lib/supabase/database.types";
+import type { Json, OrderStatus, PaymentRow } from "@/lib/supabase/database.types";
 import type { PriceList, Quote } from "./quote";
 
 /**
@@ -117,6 +117,7 @@ export async function createPendingOrder(
       line_total_cents: line.lineTotalCents,
       configuration: line.configuration as unknown as Json,
       engraving_text: line.engravingText,
+      line_number: i + 1,
       design_url: order.designUrls?.[i] ?? null,
       logo_original_path: logoUploads.find((u) => u.line === i)?.original ?? null,
       logo_preview_path: logoUploads.find((u) => u.line === i)?.preview ?? null,
@@ -143,16 +144,54 @@ export async function attachPaymentReference(db: Db, orderId: string, provider: 
  * Marks an order as paid. Call ONLY from a verified payment webhook, never
  * from a browser redirect. Idempotent: a repeated webhook changes nothing.
  */
-export async function markOrderPaid(db: Db, paymentReference: string): Promise<{ orderNumber: string } | null> {
+export async function markOrderPaid(db: Db, paymentReference: string): Promise<{ id: string; orderNumber: string } | null> {
   const { data, error } = await db
     .from("orders")
     .update({ status: "paid" satisfies OrderStatus })
     .eq("payment_reference", paymentReference)
     .eq("status", "pending_payment")
-    .select("order_number")
+    .select("id, order_number")
     .maybeSingle();
   if (error) throw new Error(`Could not mark order paid: ${error.message}`);
-  return data ? { orderNumber: data.order_number } : null;
+  return data ? { id: data.id, orderNumber: data.order_number } : null;
+}
+
+/**
+ * Records the payment behind a paid order (needed to refund it later).
+ * Repeated webhooks change nothing (provider_ref is unique).
+ */
+export async function recordPayment(
+  db: Db,
+  payment: { orderId: string; providerRef: string; amountCents: number; method?: string | null },
+) {
+  const { error } = await db.from("payments").upsert(
+    {
+      order_id: payment.orderId,
+      provider: "stripe",
+      kind: "payment",
+      provider_ref: payment.providerRef,
+      amount_cents: payment.amountCents,
+      status: "succeeded",
+      method: payment.method ?? null,
+    },
+    { onConflict: "provider_ref", ignoreDuplicates: true },
+  );
+  if (error) throw new Error(`Could not record payment: ${error.message}`);
+}
+
+/** Keeps a refund's status in step with Stripe (refunds can take a few days). */
+export async function updateRefundStatus(
+  db: Db,
+  refundId: string,
+  status: PaymentRow["status"],
+  failureReason: string | null,
+) {
+  const { error } = await db
+    .from("payments")
+    .update({ status, failure_reason: failureReason })
+    .eq("provider_ref", refundId)
+    .eq("kind", "refund");
+  if (error) throw new Error(`Could not update refund: ${error.message}`);
 }
 
 /** Everything the confirmation e-mail needs, for an order found by its payment reference. */
