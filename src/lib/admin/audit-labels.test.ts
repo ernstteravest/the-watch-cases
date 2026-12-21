@@ -14,6 +14,7 @@ describe("audit labels", () => {
     expect(describeDetails({ email: "b@x.nl", role: "manager" }, roles)).toBe("b@x.nl · Manager");
     expect(describeDetails(null, roles)).toBe("");
     expect(describeDetails({ from: "paid", to: "in_production" }, roles)).toBe("Betaald → In productie");
+    expect(describeDetails({ product: "Duo", from: "niet vastgesteld", to: "€ 349,00" }, roles)).toBe("Duo · niet vastgesteld → € 349,00");
     expect(describeDetails({ amount_cents: 2500, reason: "Kras" }, roles)).toBe("€\u00a025,00 · “Kras”");
     expect(describeDetails({ carrier: "postnl", tracking_code: "3SABC", email: "sent" }, roles)).toBe("PostNL · 3SABC · klant gemaild");
   });

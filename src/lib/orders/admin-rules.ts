@@ -111,3 +111,13 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
 const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
 /** Amounts in /beheer always with cents: € 349,00. */
 export const formatEuro = (cents: number) => euro.format(cents / 100);
+
+/** Like parseEuros, but 0 is allowed (e.g. free shipping). */
+export function parseEurosOrZero(input: string): number | null {
+  const trimmed = input.replace(/[€\s]/g, "");
+  if (/^0+([.,]0{1,2})?$/.test(trimmed)) return 0;
+  return parseEuros(input);
+}
+
+/** Highest price accepted in /beheer, as a guard against typos (€ 10.000,00). */
+export const MAX_PRICE_CENTS = 1_000_000;
