@@ -26,7 +26,7 @@ insert into public.profiles (id, email, full_name, role_id, active) values
   ('00000000-0000-0000-0000-00000000000e', 'former@example.com',  'Former',  'owner',   false),
   ('00000000-0000-0000-0000-000000000010', 'drafter@example.com', 'Drafter', 'drafter', true);
 
-insert into public.content_pages (key, label_nl, label_en) values ('home', 'Home', 'Home');
+insert into public.content_pages (key, label_nl, label_en) values ('home', 'Home', 'Home') on conflict (key) do nothing;
 insert into storage.objects (bucket_id, name) values ('order-logos', 'test/logo.png');
 
 -- ── Visitors (anon) ───────────────────────────────────────────────

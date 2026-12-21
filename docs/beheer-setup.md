@@ -149,6 +149,22 @@ Het dashboard staat op `/beheer` (Overzicht), met periodes van 7, 30 en 90 dagen
 
 Elke rol ziet alleen de cijfers waar hij recht op heeft; de database controleert dat zelf.
 
+## 8. Teksten (stap 10)
+
+Draai `supabase/migrations/20261224100000_content_sections.sql` (SQL Editor → New query → Run).
+Op `/beheer/teksten` past u elke tekst van de website aan, in het Nederlands en het Engels.
+
+- **Concept opslaan**: alleen zichtbaar in `/beheer`. **Publiceren**: direct op de website.
+- **Origineel herstellen** zet de standaardtekst terug; **Geschiedenis** toont alle versies,
+  en elke oude versie kan terug als concept.
+- Teksten met `{price}`, `{count}` enz.: laat die woorden tussen accolades staan, daar vult de
+  website zelf een waarde in. `/beheer` weigert een tekst waarin er een ontbreekt.
+- Op de tekstpagina's (privacy, voorwaarden, over ons …) begint een lege regel een nieuwe alinea.
+  Zodra privacy, cookies of voorwaarden een tekst hebben, verdwijnt de melding
+  "Deze tekst wordt binnenkort toegevoegd".
+- Is de database niet bereikbaar, dan toont de website gewoon de standaardteksten.
+- Publiceren en herstellen komen in het logboek. Eigenaar, manager en redacteur mogen publiceren.
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.

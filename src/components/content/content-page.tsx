@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { site } from "@/config/site";
 import { TextLink } from "@/components/ui/text-link";
+import { paragraphs } from "@/lib/content/texts";
 
 /**
  * Simple text page in the house style: heading, intro, optional body and
@@ -17,6 +18,7 @@ export function ContentPage({
 }: {
   eyebrow?: string;
   title: string;
+  /** One or more paragraphs, separated by a blank line. */
   intro?: string;
   /** e.g. "This page will be completed soon." Omit once the page is finished. */
   notice?: string;
@@ -30,7 +32,12 @@ export function ContentPage({
       <div className="max-w-3xl">
         {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
         <h1 className="text-h1 font-bold text-accent">{title}</h1>
-        {intro && <p className="mt-6 text-[17px] leading-[1.65] text-body md:text-lead">{intro}</p>}
+        {intro &&
+          paragraphs(intro).map((text, i) => (
+            <p key={i} className={`${i === 0 ? "mt-6" : "mt-4"} text-[17px] leading-[1.65] text-body md:text-lead`}>
+              {text}
+            </p>
+          ))}
         {email && (
           <p className="mt-6">
             <a

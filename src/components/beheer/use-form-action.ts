@@ -15,7 +15,9 @@ export function useFormAction(action: Action) {
   const submit = (confirmText?: string | ((form: FormData) => string | null)) => (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (pending) return;
-    const data = new FormData(e.currentTarget);
+    // Include the pressed button's name/value, so one form can have several buttons.
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const data = new FormData(e.currentTarget, submitter instanceof HTMLButtonElement ? submitter : null);
     const question = typeof confirmText === "function" ? confirmText(data) : confirmText;
     if (question && !window.confirm(question)) return;
     startTransition(() => run(data));

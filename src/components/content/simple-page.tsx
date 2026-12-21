@@ -4,6 +4,7 @@ import { isLocale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/nl";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { href, type RouteKey } from "@/i18n/routes";
+import { summary } from "@/lib/content/texts";
 import { pageMetadata } from "@/lib/page-metadata";
 import { ContentPage } from "./content-page";
 
@@ -12,7 +13,7 @@ type PageKey = Exclude<keyof Dictionary["pages"], "comingSoon" | "legalComingSoo
 type Options = {
   /** Show the contact e-mail address. */
   email?: boolean;
-  /** Legal text supplied by the business later. */
+  /** Legal text supplied by the business later (published in /beheer/teksten). */
   legal?: boolean;
   /** Page is complete as is (no "coming soon" note). */
   complete?: boolean;
@@ -27,12 +28,19 @@ type Props = { params: Promise<{ lang: string }> };
  * `t.pages[key]`. Replace with a real page component once content exists.
  */
 export function simplePage(route: RouteKey, key: PageKey, options: Options = {}) {
+  /** The "coming soon" note; a legal page loses it once its text has been published. */
+  function noticeFor(t: Dictionary, intro: string): string | undefined {
+    if (options.complete) return undefined;
+    if (options.legal) return intro.trim() ? undefined : t.pages.legalComingSoon;
+    return t.pages.comingSoon;
+  }
+
   async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { lang } = await params;
     if (!isLocale(lang)) return {};
     const t = await getDictionary(lang);
     const page = t.pages[key];
-    return pageMetadata(route, lang, { title: page.title, description: page.intro });
+    return pageMetadata(route, lang, { title: page.title, description: summary(page.intro) || undefined });
   }
 
   async function Page({ params }: Props) {
@@ -46,7 +54,7 @@ export function simplePage(route: RouteKey, key: PageKey, options: Options = {})
         title={page.title}
         intro={page.intro}
         email={options.email ? t.pages.emailUs : undefined}
-        notice={options.complete ? undefined : options.legal ? t.pages.legalComingSoon : t.pages.comingSoon}
+        notice={noticeFor(t, page.intro)}
         back={{ label: link.label(t), href: href(link.route, lang) }}
       />
     );
