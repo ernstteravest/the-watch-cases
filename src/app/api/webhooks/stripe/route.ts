@@ -3,8 +3,8 @@ import { createLabels } from "@/configurator/labels";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { orderConfirmationEmail } from "@/lib/email/order-confirmation";
 import { sendEmail } from "@/lib/email/send";
-import { getOrderForConfirmation, markOrderPaid } from "@/lib/orders/repository";
-import { verifyStripeSignature } from "@/lib/payments/stripe";
+import { getOrderForConfirmation, markOrderPaid, recordPayment, updateRefundStatus } from "@/lib/orders/repository";
+import { refundStatus, verifyStripeSignature } from "@/lib/payments/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { describeDesign } from "@/components/configurator/describe";
 
@@ -12,7 +12,8 @@ import { describeDesign } from "@/components/configurator/describe";
  * Stripe webhook. The ONLY place an order becomes "paid": after the
  * signature is verified and Stripe reports the Checkout Session as paid.
  * Configure in Stripe: endpoint https://<site>/api/webhooks/stripe with the
- * events checkout.session.completed and checkout.session.async_payment_succeeded.
+ * events checkout.session.completed, checkout.session.async_payment_succeeded
+ * and refund.updated (keeps refunds made in /beheer up to date).
  */
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -25,8 +26,27 @@ export async function POST(request: Request) {
 
   const event = JSON.parse(payload) as {
     type: string;
-    data: { object: { id: string; object: string; payment_status?: string } };
+    data: {
+      object: {
+        id: string;
+        object: string;
+        payment_status?: string;
+        payment_intent?: string | null;
+        amount_total?: number | null;
+        status?: string;
+        failure_reason?: string | null;
+      };
+    };
   };
+
+  if (event.type === "refund.updated" || event.type === "charge.refund.updated") {
+    const db = createAdminClient();
+    if (!db) return new Response("Database not configured", { status: 503 });
+    const refund = event.data.object;
+    await updateRefundStatus(db, refund.id, refundStatus(refund.status ?? ""), refund.failure_reason ?? null);
+    return Response.json({ received: true });
+  }
+
   const paidEvent =
     event.type === "checkout.session.async_payment_succeeded" ||
     (event.type === "checkout.session.completed" && event.data.object.payment_status === "paid");
@@ -38,6 +58,14 @@ export async function POST(request: Request) {
   const sessionId = event.data.object.id;
   // Idempotent: null when the order was already paid (Stripe retries webhooks).
   const paid = await markOrderPaid(db, sessionId);
+  if (paid) {
+    const session = event.data.object;
+    await recordPayment(db, {
+      orderId: paid.id,
+      providerRef: session.payment_intent ?? sessionId,
+      amountCents: session.amount_total ?? 0,
+    }).catch((e) => console.error("[webhook] payment record:", e));
+  }
   if (paid) await sendConfirmation(sessionId).catch((e) => console.error("[webhook] confirmation e-mail:", e));
   return Response.json({ received: true });
 }

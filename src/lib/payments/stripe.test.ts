@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { checkoutSessionForm, stripeStatus, verifyStripeSignature } = await import("./stripe");
+const { checkoutSessionForm, refundForm, refundStatus, stripeStatus, verifyStripeSignature } = await import("./stripe");
 
 const secret = "whsec_test";
 const sign = (payload: string, t: number, key = secret) =>
@@ -56,5 +56,20 @@ describe("Stripe Checkout session", () => {
     expect(form.has("line_items[1][quantity]")).toBe(false);
     expect(form.get("metadata[order_number]")).toBe("TWC-2026-0001");
     expect(form.get("mode")).toBe("payment");
+  });
+});
+
+describe("refunds", () => {
+  it("sends the payment, amount in cents and order reference", () => {
+    const form = refundForm({ paymentIntent: "pi_1", amountCents: 2500, orderId: "o1", orderNumber: "TWC-2026-0001", idempotencyKey: "k" });
+    expect(form.get("payment_intent")).toBe("pi_1");
+    expect(form.get("amount")).toBe("2500");
+    expect(form.get("metadata[order_number]")).toBe("TWC-2026-0001");
+  });
+  it("maps Stripe's refund statuses", () => {
+    expect(refundStatus("succeeded")).toBe("succeeded");
+    expect(refundStatus("requires_action")).toBe("pending");
+    expect(refundStatus("canceled")).toBe("cancelled");
+    expect(refundStatus("failed")).toBe("failed");
   });
 });
