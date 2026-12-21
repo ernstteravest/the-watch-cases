@@ -43,6 +43,15 @@ export const auditLabels: Record<string, string> = {
   "content.reset": "Standaardtekst hersteld",
   "media.published": "Foto of film gepubliceerd",
   "media.reset": "Standaardfoto of -film hersteld",
+  "invoice.issued": "Factuur gemaakt",
+  "invoice.credit_note": "Creditnota gemaakt",
+  "customer.updated": "Klantgegevens gewijzigd",
+  "customer.exported": "Klantgegevens gedownload",
+  "customer.anonymized": "Klant geanonimiseerd",
+  "privacy.request_registered": "Privacyverzoek geregistreerd",
+  "privacy.request_updated": "Privacyverzoek bijgewerkt",
+  "settings.updated": "Instellingen gewijzigd",
+  "export.downloaded": "Export gedownload",
 };
 
 /** Security events that deserve attention in the log. */
@@ -59,6 +68,9 @@ export const warningActions = new Set([
   "order.refund_failed",
   "product.made_unavailable",
   "shipping.disabled",
+  "customer.anonymized",
+  "customer.exported",
+  "settings.updated",
 ]);
 
 export function auditLabel(action: string): string {
@@ -76,6 +88,17 @@ export function formatDateTime(iso: string | null | undefined): string {
 }
 
 /** Short, readable summary of an entry's details (no raw JSON for people). */
+const requestLabels: Record<string, string> = {
+  access: "inzage",
+  erasure: "verwijderen",
+  rectification: "corrigeren",
+  objection: "bezwaar",
+  restriction: "beperking",
+  portability: "overdracht",
+};
+
+const requestStatusLabels: Record<string, string> = { open: "open", in_progress: "in behandeling", completed: "afgehandeld", rejected: "afgewezen" };
+
 export function describeDetails(details: unknown, roleNames: Record<string, string>): string {
   if (!details || typeof details !== "object" || Array.isArray(details)) return "";
   const d = details as Record<string, unknown>;
@@ -86,6 +109,11 @@ export function describeDetails(details: unknown, roleNames: Record<string, stri
   if (typeof d.product === "string") parts.push(d.product);
   if (typeof d.country === "string") parts.push(d.country);
   if (typeof d.slot === "string") parts.push(d.slot);
+  if (typeof d.invoice === "string" && d.invoice) parts.push(d.invoice);
+  if (typeof d.setting === "string") parts.push(d.setting);
+  if (typeof d.export === "string") parts.push(`${d.export}${typeof d.period === "string" ? `, ${d.period}` : ""}`);
+  if (typeof d.request === "string") parts.push(requestLabels[d.request] ?? d.request);
+  if (typeof d.status === "string" && d.status in requestStatusLabels) parts.push(requestStatusLabels[d.status]);
   if (typeof d.text === "string") parts.push(typeof d.locale === "string" ? `${d.text} (${d.locale})` : d.text);
   if (d.from !== undefined && d.to !== undefined) parts.push(`${role(d.from)} → ${role(d.to)}`);
   else if (typeof d.role === "string") parts.push(role(d.role));

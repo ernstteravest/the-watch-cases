@@ -2,7 +2,8 @@
 
 import { startTransition, useActionState, type FormEvent } from "react";
 
-export type FormState = { error?: string; message?: string };
+/** fields: an error message per form field, where the action reports them. */
+export type FormState = { error?: string; message?: string; fields?: Record<string, string> };
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
 
 /**

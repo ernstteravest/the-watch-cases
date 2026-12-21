@@ -91,6 +91,11 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/beheer/
                         Bestelling →
                       </NextLink>
                     )}
+                    {e.entity === "customer" && e.entity_id && (
+                      <NextLink href={`/beheer/klanten/${e.entity_id}`} prefetch={false} className="ml-2 font-semibold text-accent hover:underline">
+                        Klant →
+                      </NextLink>
+                    )}
                   </td>
                 </tr>
               ))}

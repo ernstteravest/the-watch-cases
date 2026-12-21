@@ -184,6 +184,33 @@ bovenaan de homepage, de brede foto's, de productfoto's …) heeft een eigen kaa
 - Supabase heeft per project ook een eigen maximale bestandsgrootte (**Storage → Settings →
   Upload file size limit**, gratis abonnement maximaal 50 MB). Staat die lager, dan geldt die.
 
+## 10. Klanten, facturen en export (stap 12)
+
+Voer eerst `supabase/migrations/20261226100000_customers_invoices.sql` uit in de SQL Editor.
+
+**Facturen aanzetten.** Ga naar **Instellingen** (alleen de eigenaar kan wijzigen) en vul in:
+
+1. **Bedrijfsgegevens**: officiële naam, adres, KvK-nummer (8 cijfers) en, als u btw rekent, uw btw-id.
+2. **Btw en facturen**: kies of u btw rekent (standaard) of de kleineondernemersregeling (KOR) gebruikt, en het
+   tarief per land. Laat de tarieven controleren door uw boekhouder. Boven € 10.000 per jaar aan verkopen naar
+   consumenten in andere EU-landen geldt het tarief van dat land (OSS-regeling).
+
+Daarna krijgt elke betaalde bestelling automatisch een factuur, met een doorlopend nummer per jaar (2027-0001,
+2027-0002, …). Bestellingen die al betaald waren, krijgen op de bestelpagina een knop **Factuur maken**. Een factuur
+kan niet meer worden gewijzigd of verwijderd: corrigeren gaat met een **creditnota** (rechten: terugbetalen). De
+bedrijfsgegevens worden bij het maken op de factuur vastgelegd; later wijzigen verandert oude facturen niet.
+
+**Klanten** (Klanten in het menu): bestellingen, privacyverzoeken en contactgegevens per klant.
+
+- **Privacyverzoek registreren**: noteer elk AVG-verzoek. U ziet de uiterste antwoorddatum (één maand).
+- **Gegevens downloaden**: alles wat over de klant bewaard wordt, in één bestand. Voor inzage en overdracht.
+- **Persoonsgegevens verwijderen** (alleen de eigenaar): wist naam, e-mail, telefoon, adressen, graveringen,
+  logo's en de nieuwsbrief. Kan pas als er geen bestelling meer loopt. Facturen blijven 7 jaar bewaard
+  (fiscale bewaarplicht); dat mag onder de AVG.
+
+**Export** (Export in het menu): CSV-bestanden per maand, kwartaal, jaar of eigen periode, voor facturen en
+creditnota's (met btw), betalingen, bestellingen en klanten. Elke download staat in het logboek.
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.

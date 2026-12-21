@@ -31,6 +31,11 @@ import {
   TrackingForm,
 } from "@/components/beheer/order-forms";
 import { OrderStatusBadge } from "@/components/beheer/order-status";
+import { CreditNoteForm, IssueInvoiceButton } from "@/components/beheer/invoice-forms";
+import { loadInvoiceSettings } from "@/lib/admin/settings";
+import { creditable } from "@/lib/invoices/amounts";
+import { settingsProblem } from "@/lib/invoices/settings-schema";
+import type { InvoiceRow } from "@/lib/supabase/database.types";
 
 export const metadata: Metadata = { title: "Bestelling" };
 
@@ -155,6 +160,15 @@ export default async function OrderPage({ params }: PageProps<"/beheer/bestellin
 
   const manage = can(admin, "orders.manage");
   const mayRefund = can(admin, "orders.refund");
+  const [{ data: invoiceRows }, invoiceSettings] = await Promise.all([
+    db.from("invoices").select("id, number, kind, issued_at, total_cents, credits_invoice_id").eq("order_id", order.id).order("issued_at"),
+    can(admin, "settings.read") ? loadInvoiceSettings(db) : Promise.resolve(null),
+  ]);
+  const invoices = (invoiceRows ?? []) as Pick<InvoiceRow, "id" | "number" | "kind" | "issued_at" | "total_cents" | "credits_invoice_id">[];
+  const mainInvoice = invoices.find((i) => i.kind === "invoice");
+  const creditNotes = invoices.filter((i) => i.kind === "credit_note");
+  const leftToCredit = mainInvoice ? creditable(mainInvoice, creditNotes) : 0;
+  const invoiceBlocker = invoiceSettings ? settingsProblem(invoiceSettings.business, invoiceSettings.invoicing) : null;
   const stripeOn = stripeStatus().available;
   const money = moneySummary(order.payments, order.total_cents);
   const blocker = productionBlocker({
@@ -340,7 +354,13 @@ export default async function OrderPage({ params }: PageProps<"/beheer/bestellin
         <div className="flex flex-col gap-6">
           <Section title="Klant">
             <div className="flex flex-col gap-1 text-[15px]">
-              <p className="font-semibold">{customerName || "—"}</p>
+              {order.customer && can(admin, "customers.read") ? (
+                <NextLink href={`/beheer/klanten/${order.customer.id}`} prefetch={false} className="font-semibold text-accent hover:underline">
+                  {customerName || "Klant"}
+                </NextLink>
+              ) : (
+                <p className="font-semibold">{customerName || "—"}</p>
+              )}
               {order.customer?.email && (
                 <a href={`mailto:${order.customer.email}?subject=${encodeURIComponent(`Uw bestelling ${order.order_number}`)}`} className="break-all text-accent hover:underline">
                   {order.customer.email}
@@ -375,6 +395,50 @@ export default async function OrderPage({ params }: PageProps<"/beheer/bestellin
               <AddressBlock address={billing} />
             </Section>
           )}
+
+          <Section title="Factuur" id="factuur">
+            <div className="flex flex-col gap-4">
+              {invoices.length > 0 ? (
+                <ul className="flex flex-col gap-2 text-[15px]">
+                  {invoices.map((inv) => (
+                    <li key={inv.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <a href={`/beheer/bestellingen/${order.id}/factuur/${inv.id}`} target="_blank" rel="noopener" className="font-semibold text-accent hover:underline">
+                        {inv.kind === "invoice" ? "Factuur" : "Creditnota"} {inv.number} (PDF)
+                      </a>
+                      <span className="text-sm text-muted">
+                        {formatDateTime(inv.issued_at)} · {inv.total_cents < 0 ? "− " : ""}
+                        {formatEuro(Math.abs(inv.total_cents))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : order.paid_at ? (
+                <p className="text-sm text-body">
+                  {invoiceBlocker
+                    ? `Nog geen factuur. ${invoiceBlocker} Dat kan de eigenaar bij Instellingen.`
+                    : "Nog geen factuur (de bestelling werd betaald voordat facturen aan stonden)."}
+                </p>
+              ) : (
+                <p className="text-sm text-muted">De factuur wordt gemaakt zodra de bestelling betaald is.</p>
+              )}
+              {!mainInvoice && order.paid_at && manage && !invoiceBlocker && <IssueInvoiceButton orderId={order.id} />}
+              {mainInvoice && mayRefund && leftToCredit > 0 && (
+                <details className="border-t border-line pt-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-accent">Creditnota maken</summary>
+                  <p className="mt-2 text-sm text-body">
+                    Na een terugbetaling hoort een creditnota bij de factuur. Hij krijgt een eigen nummer in dezelfde reeks.
+                  </p>
+                  <div className="mt-3">
+                    <CreditNoteForm
+                      invoiceId={mainInvoice.id}
+                      maxCents={leftToCredit}
+                      suggestedCents={Math.min(leftToCredit, Math.max(0, money.refundedCents + creditNotes.reduce((s, c) => s + c.total_cents, 0)))}
+                    />
+                  </div>
+                </details>
+              )}
+            </div>
+          </Section>
 
           <Section title="Betaling" id="betaling">
             <div className="flex flex-col gap-4">
