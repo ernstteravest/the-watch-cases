@@ -1,13 +1,13 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSessionClient } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import { logSecurityEvent } from "@/lib/admin/audit";
 import { checkAttempt, combine } from "@/lib/admin/rate-limit";
-import { clientIp, maskEmail, privateHash } from "@/lib/admin/request-info";
+import { clientIp, maskEmail, privateHash, sameOrigin, siteOrigin } from "@/lib/admin/request-info";
 import { verifyTurnstile } from "@/lib/admin/turnstile";
 import { ACTIVITY_COOKIE, authCookieOptions, beheerPaths, safeNextPath } from "@/lib/admin/session-rules";
 
@@ -27,19 +27,6 @@ const codeSchema = z.string().trim().regex(/^\d{6}$/, "Vul de 6 cijfers uit uw a
 
 async function markActive() {
   (await cookies()).set(ACTIVITY_COOKIE, String(Date.now()), authCookieOptions(process.env.NODE_ENV === "production"));
-}
-
-/** Allowed only when the request comes from this website (defence in depth). */
-async function sameOrigin(): Promise<boolean> {
-  const h = await headers();
-  const origin = h.get("origin");
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  if (!origin || !host) return false;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
 }
 
 // ───────────────────────────── Sign in ─────────────────────────────
@@ -195,8 +182,7 @@ export async function requestPasswordReset(_prev: FormState, form: FormData): Pr
     return { error: "De controle tegen automatische aanvragen is mislukt. Probeer het opnieuw." };
   }
 
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  const origin = await siteOrigin();
   await db.auth.resetPasswordForEmail(email.data, { redirectTo: `${origin}${beheerPaths.confirm}` });
   await logSecurityEvent("auth.password_reset_requested", { details: { email: maskEmail(email.data) } });
   return done;

@@ -1,10 +1,17 @@
 import NextLink from "next/link";
-import { requireAdmin } from "@/lib/admin/auth";
+import { can, requireAdmin } from "@/lib/admin/auth";
+import { BeheerNav, type NavItem } from "@/components/beheer/nav";
 import { SignOutButton } from "@/components/beheer/sign-out-buttons";
 
 /** Frame for every page behind the login. Each page checks access again. */
 export default async function ProtectedLayout({ children }: LayoutProps<"/beheer">) {
   const { admin } = await requireAdmin();
+  const items: NavItem[] = [
+    { href: "/beheer", label: "Overzicht" },
+    ...(can(admin, "users.manage") ? [{ href: "/beheer/beheerders", label: "Beheerders" }] : []),
+    ...(can(admin, "audit.read") ? [{ href: "/beheer/logboek", label: "Logboek" }] : []),
+    { href: "/beheer/account", label: "Mijn account" },
+  ];
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="bg-espresso text-cream">
@@ -21,6 +28,7 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/beheer
           </div>
         </div>
       </header>
+      <BeheerNav items={items} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
     </div>
   );

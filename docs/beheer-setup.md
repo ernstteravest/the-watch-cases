@@ -63,7 +63,19 @@ where email = 'uw@e-mailadres.nl';
 3. Klik op de link in de uitnodigingsmail, kies een wachtwoord en stel de
    authenticator-app in. Daarna komt u in `/beheer`.
 
-Volgende beheerders nodigt de eigenaar straks uit vanuit `/beheer` (fase 5).
+Volgende beheerders nodigt de eigenaar uit via **/beheer → Beheerders**. Daar kan de
+eigenaar ook rollen wijzigen, accounts blokkeren en de tweestapsverificatie van een
+andere beheerder resetten (bijv. bij een verloren telefoon).
+
+### Eigen telefoon kwijt (eigenaar)
+
+U kunt uw eigen tweestapsverificatie niet in `/beheer` resetten. Doe dit in Supabase:
+
+1. **Authentication → Users**, klik op uw account.
+2. Verwijder onder **Multi-Factor Authentication** de factor (*Delete factor*).
+3. Log opnieuw in op `/beheer`; u stelt dan direct een nieuwe authenticator-app in.
+
+Is er een tweede eigenaar, dan kan die de reset ook voor u doen via **Beheerders**.
 
 ## 4. (Aanbevolen) Cloudflare Turnstile
 

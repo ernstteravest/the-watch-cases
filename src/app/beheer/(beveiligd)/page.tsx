@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin/auth";
-import { SignOutEverywhereButton } from "@/components/beheer/sign-out-buttons";
-import { IDLE_TIMEOUT_MINUTES, MAX_SESSION_HOURS } from "@/lib/admin/session-rules";
+import NextLink from "next/link";
 
 export const metadata: Metadata = { title: "Overzicht" };
 
@@ -46,17 +45,13 @@ export default async function BeheerHome() {
         </ul>
       </section>
 
-      <section className="rounded-card border border-line bg-paper p-6">
-        <h2 className="text-lg font-bold">Beveiliging</h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-body">
-          U wordt automatisch uitgelogd na {IDLE_TIMEOUT_MINUTES} minuten zonder activiteit en uiterlijk{" "}
-          {MAX_SESSION_HOURS} uur na het inloggen. Vermoedt u dat iemand anders toegang heeft? Log dan overal uit en
-          wijzig uw wachtwoord.
-        </p>
-        <div className="mt-4">
-          <SignOutEverywhereButton />
-        </div>
-      </section>
+      <p className="text-[15px] text-body">
+        Wachtwoord wijzigen, inlogactiviteit en overal uitloggen vindt u onder{" "}
+        <NextLink href="/beheer/account" prefetch={false} className="font-semibold text-accent underline-offset-4 hover:underline">
+          Mijn account
+        </NextLink>
+        .
+      </p>
     </div>
   );
 }

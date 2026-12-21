@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createSessionClient, type SessionDb } from "@/lib/supabase/session";
 import type { Permission } from "@/lib/supabase/database.types";
 import { beheerPaths } from "./session-rules";
@@ -27,6 +28,8 @@ export type AdminContext =
  * request; cached only for the duration of one request.
  */
 export const getAdminContext = cache(async (): Promise<AdminContext> => {
+  // Always per request: never prerendered, never shared between visitors.
+  await connection();
   const db = await createSessionClient();
   if (!db) return { status: "not-configured" };
 

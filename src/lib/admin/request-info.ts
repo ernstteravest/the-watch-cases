@@ -30,3 +30,25 @@ export function maskEmail(email: string): string {
   if (!domain) return "***";
   return `${name.slice(0, 1)}***@${domain}`;
 }
+
+/**
+ * True when a form post comes from this website itself. Next.js already
+ * checks this for server actions; this is a second, explicit check.
+ */
+export async function sameOrigin(): Promise<boolean> {
+  const h = await headers();
+  const origin = h.get("origin");
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+/** The site's own address for links in e-mails, e.g. https://thewatchcases.nl */
+export async function siteOrigin(): Promise<string> {
+  const h = await headers();
+  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+}
