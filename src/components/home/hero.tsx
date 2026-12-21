@@ -4,16 +4,19 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/nl";
 import { href } from "@/i18n/routes";
 import { Button } from "@/components/ui/button";
-import posterDesktop from "@/assets/images/home/hero-poster.jpg";
-import posterMobile from "@/assets/images/home/hero-poster-mobile.jpg";
+import { getSiteMedia } from "@/lib/content/site-media";
 import { HeroFilm } from "./hero-film";
 
 /**
  * The film fully visible (4:3 on phones, wide on larger screens), with the
  * headline and buttons below it on walnut, so nothing covers the product.
  */
-export function Hero({ locale, t }: { locale: Locale; t: Dictionary }) {
+export async function Hero({ locale, t }: { locale: Locale; t: Dictionary }) {
   const h = t.home.hero;
+  // Uploaded in /beheer/foto-en-film, else the files in the code.
+  const media = await getSiteMedia();
+  const posterDesktop = media.image("media.home.heroPoster");
+  const posterMobile = media.image("media.home.heroPosterMobile");
 
   const { props: desktop } = getImageProps({ src: posterDesktop, alt: "", sizes: "100vw", preload: true });
   const { props: mobile } = getImageProps({ src: posterMobile, alt: "", sizes: "100vw", preload: true });
@@ -34,8 +37,8 @@ export function Hero({ locale, t }: { locale: Locale; t: Dictionary }) {
       {/* The film, fully visible: 4:3 on phones, wide on larger screens. */}
       <div className="relative aspect-[4/3] overflow-hidden md:aspect-auto md:h-[clamp(420px,44vw,720px)]">
         <HeroFilm
-          desktopSrc="/video/hero-film.mp4"
-          mobileSrc="/video/hero-film-mobile.mp4"
+          desktopSrc={media.video("media.home.heroFilm")}
+          mobileSrc={media.video("media.home.heroFilmMobile")}
           poster={poster}
           labels={{ pause: h.pause, play: h.play }}
         />

@@ -5,21 +5,20 @@ import type { Dictionary } from "@/i18n/dictionaries/nl";
 import { href, type RouteKey } from "@/i18n/routes";
 import { Reveal } from "@/components/motion/reveal";
 import { ChevronIcon } from "@/components/ui/icons";
-import gifts from "@/assets/images/home/more-gifts.jpg";
-import business from "@/assets/images/home/more-business.jpg";
-import jewellers from "@/assets/images/home/more-jewellers.jpg";
 import { offersSeveralModels } from "@/catalog/availability";
+import { getSiteMedia } from "@/lib/content/site-media";
 
+// Photos: see media-slots.ts. The business card shows the closed Quartet Slim; the closed Duo while only the Duo is offered.
 const cards = [
-  { key: "gifts", route: "gifts", image: gifts },
-  // The business card shows the closed Quartet Slim; the closed Duo while only the Duo is offered.
-  { key: "business", route: "business", image: offersSeveralModels ? business : gifts },
-  { key: "jewellers", route: "jewellers", image: jewellers },
-] as const satisfies readonly { key: string; route: RouteKey; image: unknown }[];
+  { key: "gifts", route: "gifts", slot: "media.home.moreGifts" },
+  { key: "business", route: "business", slot: "media.home.moreBusiness" },
+  { key: "jewellers", route: "jewellers", slot: "media.home.moreJewellers" },
+] as const satisfies readonly { key: string; route: RouteKey; slot: string }[];
 
 /** Gifts, business gifts, jewellers: three cards on sand. */
-export function MoreFrom({ locale, t }: { locale: Locale; t: Dictionary }) {
+export async function MoreFrom({ locale, t }: { locale: Locale; t: Dictionary }) {
   const m = t.home.more;
+  const media = await getSiteMedia();
   return (
     <section className="border-t border-line bg-sand">
       <div className="container-page py-section">
@@ -33,8 +32,8 @@ export function MoreFrom({ locale, t }: { locale: Locale; t: Dictionary }) {
                   <Link href={href(card.route, locale)} className="group flex flex-col gap-3.5">
                     <span className="block overflow-hidden rounded-card bg-walnut">
                       <Image
-                        src={card.image}
-                        alt={card.key === "business" && !offersSeveralModels ? m.gifts.alt : c.alt}
+                        src={media.image(card.slot)}
+                        alt={media.alt(card.slot, locale) ?? (card.key === "business" && !offersSeveralModels ? m.gifts.alt : c.alt)}
                         placeholder="blur"
                         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                         className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-[1.03]"

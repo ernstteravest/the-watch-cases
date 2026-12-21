@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import { storagePattern } from "./src/lib/content/media-url";
+
+/** Photos uploaded in /beheer: only from this project's own public website bucket. */
+const uploads = storagePattern(process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL);
 
 /**
  * Security headers for every page.
@@ -21,6 +25,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   images: {
     formats: ["image/avif", "image/webp"],
+    remotePatterns: uploads ? [uploads] : [],
   },
   poweredByHeader: false,
   async headers() {
