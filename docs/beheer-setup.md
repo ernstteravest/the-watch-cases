@@ -165,6 +165,25 @@ Op `/beheer/teksten` past u elke tekst van de website aan, in het Nederlands en 
 - Is de database niet bereikbaar, dan toont de website gewoon de standaardteksten.
 - Publiceren en herstellen komen in het logboek. Eigenaar, manager en redacteur mogen publiceren.
 
+## 9. Foto's en film (stap 11)
+
+Draai `supabase/migrations/20261225100000_media_video.sql` (SQL Editor → New query → Run).
+Op `/beheer/foto-en-film` vervangt u de foto's en de film van de website: elke plek (de film
+bovenaan de homepage, de brede foto's, de productfoto's …) heeft een eigen kaart.
+
+- **Uploaden als concept** → controleren → **Publiceren**. **Origineel herstellen** zet de foto
+  of film uit de websitecode terug; de **Geschiedenis** bewaart alle versies.
+- Foto's: JPG, PNG, WebP of AVIF tot 10 MB, groot genoeg voor de plek. De server controleert
+  het bestand zelf, zet het rechtop, verkleint het tot maximaal 3840 pixels breed en verwijdert
+  verborgen gegevens zoals de GPS-locatie van een telefoonfoto.
+- Films: MP4 (H.264) tot 50 MB, zonder geluid. Een geüploade film wordt rechtstreeks vanuit
+  Supabase afgespeeld; het gratis abonnement heeft ongeveer 5 GB dataverkeer per maand.
+  Houd films dus kort en klein (liefst onder 5 MB, telefoonversie onder 2 MB).
+- Uploaden mag met het recht `media.manage`, publiceren met `content.publish`
+  (eigenaar en manager hebben beide).
+- Supabase heeft per project ook een eigen maximale bestandsgrootte (**Storage → Settings →
+  Upload file size limit**, gratis abonnement maximaal 50 MB). Staat die lager, dan geldt die.
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.

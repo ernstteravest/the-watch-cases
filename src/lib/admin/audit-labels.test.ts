@@ -16,6 +16,7 @@ describe("audit labels", () => {
     expect(describeDetails({ from: "paid", to: "in_production" }, roles)).toBe("Betaald → In productie");
     expect(describeDetails({ product: "Duo", from: "niet vastgesteld", to: "€ 349,00" }, roles)).toBe("Duo · niet vastgesteld → € 349,00");
     expect(describeDetails({ amount_cents: 2500, reason: "Kras" }, roles)).toBe("€\u00a025,00 · “Kras”");
+    expect(describeDetails({ slot: "Brede foto Duo" }, roles)).toBe("Brede foto Duo");
     expect(describeDetails({ text: "home.hero.titleLine1", locale: "Engels" }, roles)).toBe("home.hero.titleLine1 (Engels)");
     expect(describeDetails({ carrier: "postnl", tracking_code: "3SABC", email: "sent" }, roles)).toBe("PostNL · 3SABC · klant gemaild");
   });

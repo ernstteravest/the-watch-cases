@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { getSiteMedia } from "@/lib/content/site-media";
 import { createPublicClient } from "@/lib/supabase/server";
 import { isProductEnabled } from "./availability";
 import { products as staticProducts, type Product, type ProductSlug } from "./products";
@@ -34,13 +35,20 @@ async function getCommercialData(): Promise<Partial<Record<ProductSlug, Commerci
  * out, and photos showing a switched-off model are dropped from galleries.
  */
 export async function getProducts(): Promise<Product[]> {
-  const commercial = await getCommercialData();
+  const [commercial, media] = await Promise.all([getCommercialData(), getSiteMedia()]);
   const hasDbData = Object.keys(commercial).length > 0;
   return staticProducts
     .filter((p) => isProductEnabled(p.slug))
     .map((p) => {
       const row = commercial[p.slug];
-      const images = p.images.filter((img) => !img.alsoShows || isProductEnabled(img.alsoShows));
+      const images = p.images
+        .filter((img) => !img.alsoShows || isProductEnabled(img.alsoShows))
+        // Photos replaced in /beheer/foto-en-film, with their own description where one was given.
+        .map((img) => ({
+          ...img,
+          src: media.image(img.slot, img.src),
+          alt: { nl: media.alt(img.slot, "nl") ?? img.alt.nl, en: media.alt(img.slot, "en") ?? img.alt.en },
+        }));
       return row ? { ...p, images, priceFromCents: row.priceFromCents } : { ...p, images };
     })
     // The public key only returns active products, so "missing" means "switched off".

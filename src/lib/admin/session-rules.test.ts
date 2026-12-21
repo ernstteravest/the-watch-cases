@@ -92,6 +92,7 @@ describe("beheerCsp", () => {
     expect(csp).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic'");
     expect(csp).not.toContain("unsafe-eval");
     expect(csp).toContain("connect-src 'self' https://xyz.supabase.co");
+    expect(csp).toContain("media-src 'self' blob: https://xyz.supabase.co");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
   });

@@ -5,18 +5,19 @@ import { href } from "@/i18n/routes";
 import { Reveal } from "@/components/motion/reveal";
 import { TextLink } from "@/components/ui/text-link";
 import { offersSeveralModels } from "@/catalog/availability";
-import howItWorks from "@/assets/images/home/how-it-works.jpg";
-import duoOpen from "@/assets/images/home/band-duo.jpg";
+import { getSiteMedia } from "@/lib/content/site-media";
 
 /** "From your screen to your desk": photo next to the four order steps. */
-export function Process({ locale, t }: { locale: Locale; t: Dictionary }) {
+export async function Process({ locale, t }: { locale: Locale; t: Dictionary }) {
   const p = t.home.process;
+  // Both models together, or the open Duo while only the Duo is offered (see media-slots.ts).
+  const media = await getSiteMedia();
   return (
     <section id="how-its-made" className="container-page flex scroll-mt-16 flex-wrap gap-[clamp(32px,4vw,72px)] py-section">
       <Reveal className="min-w-0 flex-[1_1_400px]">
         <Image
-          src={offersSeveralModels ? howItWorks : duoOpen}
-          alt={offersSeveralModels ? p.alt : t.home.bands.duo.alt}
+          src={media.image("media.home.process")}
+          alt={media.alt("media.home.process", locale) ?? (offersSeveralModels ? p.alt : t.home.bands.duo.alt)}
           placeholder="blur"
           sizes="(min-width: 1024px) 50vw, 100vw"
           className="aspect-[4/3] w-full rounded-card bg-walnut object-cover"

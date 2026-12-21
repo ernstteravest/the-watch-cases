@@ -20,6 +20,8 @@ export type { ProductSlug };
 
 export type ProductImage = {
   src: StaticImageData;
+  /** Place in /beheer/foto-en-film where this photo can be replaced (see media-slots.ts). */
+  slot: string;
   alt: Record<Locale, string>;
   /** The photo also shows this other model: only used while that model is on offer. */
   alsoShows?: ProductSlug;
@@ -59,6 +61,7 @@ export const products: readonly Product[] = [
     images: [
       {
         src: bandDuo,
+        slot: "media.product.duo.1",
         alt: {
           nl: "Duo horlogebox in navy leer, open, met beige suède binnenin, op een houten wandtafel",
           en: "Duo watch box in navy leather, open, with beige suede inside, on a wooden console table",
@@ -66,12 +69,13 @@ export const products: readonly Product[] = [
       },
       {
         src: duoClosed,
+        slot: "media.product.duo.2",
         alt: {
           nl: "Een gesloten navy Duo horlogebox op een houten bureau",
           en: "A closed navy Duo watch box on a wooden desk",
         },
       },
-      { src: together, alt: togetherAlt, alsoShows: "quartet-slim" },
+      { src: together, slot: "media.product.together", alt: togetherAlt, alsoShows: "quartet-slim" },
     ],
   },
   {
@@ -85,6 +89,7 @@ export const products: readonly Product[] = [
     images: [
       {
         src: bandQuartet,
+        slot: "media.product.quartetSlim.1",
         alt: {
           nl: "Quartet Slim horlogebox in zwart leer, open, met rode suède binnenin, op een eikenhouten tafel",
           en: "Quartet Slim watch box in black leather, open, with red suede inside, on an oak table",
@@ -92,12 +97,13 @@ export const products: readonly Product[] = [
       },
       {
         src: quartetClosed,
+        slot: "media.product.quartetSlim.2",
         alt: {
           nl: "Een gesloten zwarte Quartet Slim horlogebox op een lichte eikenhouten tafel",
           en: "A closed black Quartet Slim watch box on a light oak table",
         },
       },
-      { src: together, alt: togetherAlt, alsoShows: "duo" },
+      { src: together, slot: "media.product.together", alt: togetherAlt, alsoShows: "duo" },
     ],
   },
 ];

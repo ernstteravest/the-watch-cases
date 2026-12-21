@@ -7,13 +7,15 @@ import { href } from "@/i18n/routes";
 import { formatPrice } from "@/lib/format";
 import { Reveal } from "@/components/motion/reveal";
 import { TextLink } from "@/components/ui/text-link";
+import { getSiteMedia } from "@/lib/content/site-media";
 
 /**
  * Grid of ready-made designs. Only rendered when `features.readyMadeDesigns`
  * is on (see the homepage); the data lives in src/catalog/ready-made-designs.ts.
  */
-export function ReadyMadeDesigns({ locale, t }: { locale: Locale; t: Dictionary }) {
+export async function ReadyMadeDesigns({ locale, t }: { locale: Locale; t: Dictionary }) {
   const shown = readyMadeDesigns.slice(0, 3);
+  const media = await getSiteMedia();
   return (
     <section id="designs" className="container-page scroll-mt-16 py-section">
       <div className="mb-[clamp(26px,3vw,40px)] flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
@@ -27,8 +29,8 @@ export function ReadyMadeDesigns({ locale, t }: { locale: Locale; t: Dictionary 
               <Link href={href("designs", locale, design.slug)} className="group flex flex-col gap-3.5">
                 <span className="block overflow-hidden rounded-card bg-walnut">
                   <Image
-                    src={design.image}
-                    alt={design.alt[locale]}
+                    src={media.image(`media.design.${design.slug}`, design.image)}
+                    alt={media.alt(`media.design.${design.slug}`, locale) ?? design.alt[locale]}
                     placeholder="blur"
                     sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-[1.03]"

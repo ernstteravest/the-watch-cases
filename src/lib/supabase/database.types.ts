@@ -180,7 +180,7 @@ export type MediaRow = {
   id: string;
   bucket: "site-media";
   path: string;
-  mime_type: "image/jpeg" | "image/png" | "image/webp" | "image/avif";
+  mime_type: "image/jpeg" | "image/png" | "image/webp" | "image/avif" | "video/mp4";
   size_bytes: number;
   width: number | null;
   height: number | null;
@@ -193,7 +193,7 @@ export type MediaRow = {
 
 export type ContentPageRow = { key: string; label_nl: string; label_en: string; sort_order: number };
 
-export type ContentKind = "text" | "rich_text" | "image" | "link" | "boolean";
+export type ContentKind = "text" | "rich_text" | "image" | "video" | "link" | "boolean";
 
 export type ContentEntryRow = {
   id: string;

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getProducts } from "@/catalog/catalog-data";
+import { getSiteMedia } from "@/lib/content/site-media";
 import { features, site } from "@/config/site";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -15,15 +16,13 @@ import { PhotoBand } from "@/components/home/photo-band";
 import { Process } from "@/components/home/process";
 import { ReadyMadeDesigns } from "@/components/home/ready-made-designs";
 import { Reassurance } from "@/components/home/reassurance";
-import bandDuo from "@/assets/images/home/band-duo.jpg";
-import bandQuartet from "@/assets/images/home/band-quartet-slim.jpg";
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = await getDictionary(lang);
   const b = t.home.bands;
-  const products = await getProducts();
+  const [products, media] = await Promise.all([getProducts(), getSiteMedia()]);
   const duo = products.find((p) => p.slug === "duo");
   const quartet = products.find((p) => p.slug === "quartet-slim");
 
@@ -49,8 +48,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       {duo && (
         <PhotoBand
           id="duo"
-          image={bandDuo}
-          alt={b.duo.alt}
+          image={media.image("media.home.bandDuo")}
+          alt={media.alt("media.home.bandDuo", lang) ?? b.duo.alt}
           title={duo.name}
           subtitle={b.duo.subtitle}
           meta={b.from.replace("{price}", formatPrice(duo.priceFromCents, lang))}
@@ -61,8 +60,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       {quartet && (
         <PhotoBand
           id="quartet-slim"
-          image={bandQuartet}
-          alt={b.quartetSlim.alt}
+          image={media.image("media.home.bandQuartetSlim")}
+          alt={media.alt("media.home.bandQuartetSlim", lang) ?? b.quartetSlim.alt}
           title={quartet.name}
           subtitle={b.quartetSlim.subtitle}
           meta={b.from.replace("{price}", formatPrice(quartet.priceFromCents, lang))}

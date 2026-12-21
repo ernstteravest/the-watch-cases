@@ -111,6 +111,8 @@ export function beheerCsp(nonce: string, supabaseUrl: string | undefined, dev: b
     "style-src 'self' 'unsafe-inline'",
     ["img-src 'self' blob: data:", supabase].filter(Boolean).join(" "),
     "font-src 'self'",
+    // Film previews in /beheer/foto-en-film: the chosen file (blob:) and uploads in Supabase.
+    ["media-src 'self' blob:", supabase].filter(Boolean).join(" "),
     ["connect-src 'self'", supabase, "https://challenges.cloudflare.com"].filter(Boolean).join(" "),
     "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
