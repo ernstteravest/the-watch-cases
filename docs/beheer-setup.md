@@ -117,6 +117,26 @@ doet alleen de bevestiging van Stripe.
 
 Onbetaalde bestellingen kunnen altijd worden geannuleerd; er hoeft dan niets terug.
 
+## 6. Bezoekersstatistieken (stap 8)
+
+Draai `supabase/migrations/20261222100000_analytics_daily_salt.sql` (SQL Editor → New query → Run).
+
+De website telt bezoeken zelf, zonder cookies en zonder externe diensten:
+
+- Per paginabezoek: de pagina (zonder ?-gedeelte), het domein van de verwijzende site,
+  campagnecodes (`utm_source`, `utm_medium`, `utm_campaign`), taal, soort apparaat en land.
+- Een bezoekerscode die elke dag verandert: zo worden unieke bezoekers per dag geteld, maar
+  kan niemand een bezoeker van dag tot dag volgen. Het geheim achter de code wordt na een
+  dag gewist. IP-adressen worden niet opgeslagen.
+- Ook: configurator geopend, in winkelmand gelegd, afrekenen gestart en bestelling betaald.
+- Robots, zoekmachines en bezoekers met "Do Not Track" / "Global Privacy Control" worden
+  niet geteld. Bezoeken aan `/beheer` ook niet.
+
+Er is daardoor geen cookiebanner nodig. Vermeld de statistieken wel in de privacyverklaring.
+
+Tip: zet in links in posts en advertenties campagnecodes, bijvoorbeeld
+`https://the-watch-cases.vercel.app/?utm_source=instagram&utm_medium=social&utm_campaign=kerst`.
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.

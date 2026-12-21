@@ -8,6 +8,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { href } from "@/i18n/routes";
 import { defaultShareImage } from "@/lib/page-metadata";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
+import { PageViews } from "@/components/layout/page-views";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import "../globals.css";
@@ -77,6 +78,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           {children}
         </main>
         <SiteFooter locale={lang} t={t} />
+        {/* Anonymous visitor statistics: no cookies, nothing personal (lib/analytics). */}
+        <PageViews />
       </body>
     </html>
   );
