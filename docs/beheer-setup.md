@@ -137,6 +137,18 @@ Er is daardoor geen cookiebanner nodig. Vermeld de statistieken wel in de privac
 Tip: zet in links in posts en advertenties campagnecodes, bijvoorbeeld
 `https://the-watch-cases.vercel.app/?utm_source=instagram&utm_medium=social&utm_campaign=kerst`.
 
+## 7. Dashboard (stap 9)
+
+Draai `supabase/migrations/20261223100000_dashboard.sql` (SQL Editor → New query → Run).
+Het dashboard staat op `/beheer` (Overzicht), met periodes van 7, 30 en 90 dagen en 12 maanden.
+
+- **Verkoop** (rol met bestellingen): omzet, bestellingen, gemiddelde bestelling, terugbetalingen.
+- **Bezoekers** (rol met statistieken): bezoekers per dag, van bezoek naar bestelling,
+  pagina's, bronnen, apparaten, landen en campagnes.
+- **Populaire ontwerpen**: modellen, kleurcombinaties, gravering en logo's.
+
+Elke rol ziet alleen de cijfers waar hij recht op heeft; de database controleert dat zelf.
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.

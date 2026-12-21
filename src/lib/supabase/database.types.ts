@@ -399,6 +399,9 @@ export type Database = {
       published_content: { Args: Record<string, never>; Returns: PublishedContentRow[] };
       hit_rate_limit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: boolean };
       analytics_salt_for_today: { Args: Record<string, never>; Returns: string };
+      dashboard_sales: { Args: { p_from: string; p_to: string }; Returns: Json };
+      dashboard_traffic: { Args: { p_from: string; p_to: string }; Returns: Json };
+      dashboard_designs: { Args: { p_from: string; p_to: string }; Returns: Json };
     };
     Enums: { order_status: OrderStatus };
     CompositeTypes: Record<string, never>;
