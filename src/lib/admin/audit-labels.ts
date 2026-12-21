@@ -39,6 +39,8 @@ export const auditLabels: Record<string, string> = {
   "shipping.price_changed": "Verzendkosten gewijzigd",
   "shipping.enabled": "Verzending aangezet",
   "shipping.disabled": "Verzending uitgezet",
+  "content.published": "Tekst gepubliceerd",
+  "content.reset": "Standaardtekst hersteld",
 };
 
 /** Security events that deserve attention in the log. */
@@ -81,6 +83,7 @@ export function describeDetails(details: unknown, roleNames: Record<string, stri
   if (typeof d.email === "string" && d.email.includes("@")) parts.push(d.email);
   if (typeof d.product === "string") parts.push(d.product);
   if (typeof d.country === "string") parts.push(d.country);
+  if (typeof d.text === "string") parts.push(typeof d.locale === "string" ? `${d.text} (${d.locale})` : d.text);
   if (d.from !== undefined && d.to !== undefined) parts.push(`${role(d.from)} → ${role(d.to)}`);
   else if (typeof d.role === "string") parts.push(role(d.role));
   if (typeof d.amount_cents === "number") parts.push(formatEuro(d.amount_cents));
