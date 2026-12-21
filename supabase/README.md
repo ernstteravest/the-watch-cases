@@ -10,11 +10,13 @@
 | `migrations/20261123100200_analytics_privacy.sql` | **Phase 2:** own analytics (no cookies), GDPR requests, rate limits |
 | `migrations/20261221100000_order_management.sql` | **Phase 2, step 6:** track & trace, allowed status steps, logo check, refunds |
 | `migrations/20261222100000_analytics_daily_salt.sql` | **Phase 2, step 8:** daily secret for anonymous visitor statistics |
+| `migrations/20261223100000_dashboard.sql` | **Phase 2, step 9:** summary functions for the dashboard |
 | `seed.sql` | The two models (prices empty until decided). Safe to run more than once. |
 | `tests/schema.test.sql` | Checks for the shop rules, for a **test** database |
 | `tests/admin.test.sql` | Checks for the Phase 2 rules (roles, MFA, content, audit log), for a **test** database |
 | `tests/orders.test.sql` | Checks for the order rules (status steps, logo check, shipping, refunds), for a **test** database |
 | `tests/analytics.test.sql` | Checks for the visitor statistics (daily secret, server-only writes), for a **test** database |
+| `tests/dashboard.test.sql` | Checks for the dashboard figures and who may see them, for a **test** database |
 | `tests/local-supabase-stub.sql` | Stand-in for Supabase on a plain local PostgreSQL, for the tests only |
 
 ## Apply to your Supabase project
@@ -34,6 +36,7 @@ Not sure which ones already ran? Check in **Table Editor**:
 | table `analytics_events` | `20261123100200_analytics_privacy.sql` |
 | column `tracking_code` in table `orders` | `20261221100000_order_management.sql` |
 | table `analytics_salts` | `20261222100000_analytics_daily_salt.sql` |
+| function `dashboard_sales` (Database → Functions) | `20261223100000_dashboard.sql` |
 
 Never run anything in `tests/` on the real database: it creates test data and,
 for the stub, fake Supabase objects.
@@ -89,6 +92,7 @@ psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/schema.test.sql
 psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/admin.test.sql
 psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/orders.test.sql
 psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/analytics.test.sql
+psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/dashboard.test.sql
 ```
 
 All test files end with "ALL … TESTS PASSED". With Docker you can use
