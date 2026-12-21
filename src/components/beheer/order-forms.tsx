@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   approveLogo,
   changeOrderStatus,
@@ -16,24 +16,11 @@ import { carriers, formatEuro } from "@/lib/orders/admin-rules";
 import type { Carrier, OrderStatus } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 import { Field, FormAlert } from "./form";
+import { useFormAction } from "./use-form-action";
 
 type Action = (prev: OrderFormState, form: FormData) => Promise<OrderFormState>;
 
-/**
- * Runs a server action from a form without React's automatic form reset,
- * so what was typed stays in place when the server returns an error.
- * After a success the page is refreshed with the saved values.
- */
-function useOrderAction(action: Action) {
-  const [state, run, pending] = useActionState<OrderFormState, FormData>(action, {});
-  const submit = (confirmText?: string) => (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (pending || (confirmText && !window.confirm(confirmText))) return;
-    const data = new FormData(e.currentTarget);
-    startTransition(() => run(data));
-  };
-  return { state, pending, submit };
-}
+const useOrderAction = (action: Action) => useFormAction(action);
 
 const buttonBase = "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-pill px-5 text-sm font-semibold disabled:opacity-50";
 const buttonStyles = {

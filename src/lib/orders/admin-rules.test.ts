@@ -4,6 +4,7 @@ import {
   moneySummary,
   orderErrorMessage,
   parseEuros,
+  parseEurosOrZero,
   productionBlocker,
   safeHttpUrl,
   staffCanStep,
@@ -58,6 +59,10 @@ describe("order rules for /beheer", () => {
     expect(parseEuros("-5")).toBeNull();
     expect(parseEuros("1,234")).toBeNull();
     expect(parseEuros("abc")).toBeNull();
+    expect(parseEurosOrZero("0")).toBe(0);
+    expect(parseEurosOrZero("0,00")).toBe(0);
+    expect(parseEurosOrZero("12,95")).toBe(1295);
+    expect(parseEurosOrZero("-1")).toBeNull();
     expect(formatEuro(123456)).toBe("€\u00a01.234,56");
   });
 

@@ -33,6 +33,12 @@ export const auditLabels: Record<string, string> = {
   "order.cancelled": "Bestelling geannuleerd",
   "order.refunded": "Terugbetaling",
   "order.refund_failed": "Terugbetaling mislukt",
+  "product.price_changed": "Prijs gewijzigd",
+  "product.made_available": "Model online gezet",
+  "product.made_unavailable": "Model offline gehaald",
+  "shipping.price_changed": "Verzendkosten gewijzigd",
+  "shipping.enabled": "Verzending aangezet",
+  "shipping.disabled": "Verzending uitgezet",
 };
 
 /** Security events that deserve attention in the log. */
@@ -47,6 +53,8 @@ export const warningActions = new Set([
   "order.cancelled",
   "order.refunded",
   "order.refund_failed",
+  "product.made_unavailable",
+  "shipping.disabled",
 ]);
 
 export function auditLabel(action: string): string {
@@ -71,6 +79,8 @@ export function describeDetails(details: unknown, roleNames: Record<string, stri
     typeof v === "string" ? (roleNames[v] ?? statusLabels[v as OrderStatus] ?? v) : "";
   const parts: string[] = [];
   if (typeof d.email === "string" && d.email.includes("@")) parts.push(d.email);
+  if (typeof d.product === "string") parts.push(d.product);
+  if (typeof d.country === "string") parts.push(d.country);
   if (d.from !== undefined && d.to !== undefined) parts.push(`${role(d.from)} → ${role(d.to)}`);
   else if (typeof d.role === "string") parts.push(role(d.role));
   if (typeof d.amount_cents === "number") parts.push(formatEuro(d.amount_cents));
