@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "@/components/ui/link";
-import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { track } from "@/lib/analytics/track";
 import { placeOrder, quoteCheckout, startPayment, type PlaceOrderResult, type QuoteSummary } from "@/app/actions/checkout";
 import { catalogResult } from "@/configurator/catalog";
 import { createLabels } from "@/configurator/labels";
@@ -101,6 +102,14 @@ export function CheckoutForm({
   const [stage, setStage] = useState<"idle" | "working" | "uploading" | "redirecting">("idle");
   const [summary, setSummary] = useState<QuoteSummary | null>(null);
   const cancelled = ready && new URLSearchParams(window.location.search).has("cancelled");
+
+  // Anonymous statistics: checkout opened with something in the cart (once).
+  const checkoutCounted = useRef(false);
+  useEffect(() => {
+    if (!ready || lines.length === 0 || checkoutCounted.current) return;
+    checkoutCounted.current = true;
+    track("checkout_start");
+  }, [ready, lines.length]);
 
   // Totals from the server whenever the cart or the delivery country changes.
   const serverLines = useMemo(() => toServerLines(lines), [lines]);

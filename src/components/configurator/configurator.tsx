@@ -25,6 +25,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/nl";
 import Link from "@/components/ui/link";
 import { addToCart, type CartLogo } from "@/lib/cart/cart";
+import { track } from "@/lib/analytics/track";
 import { Button } from "@/components/ui/button";
 import { describeDesign } from "./describe";
 import { downloadPreviewImage } from "./download-image";
@@ -128,6 +129,9 @@ function Configurator({ catalog, locale, t, modelMeta, cart }: Props & { catalog
   const anchor = layout.engraving[isEngravingPlacement(placement) ? placement : "lid-inside"];
   const nameVisible = isAnchorVisible(layout, anchor, view);
 
+  // Anonymous statistics: the configurator was opened (lib/analytics).
+  useEffect(() => track("configurator_open"), []);
+
   // First character typed: turn the box so the inside of the lid is in view.
   const hadName = useRef(name.trim().length > 0);
   useEffect(() => {
@@ -229,6 +233,7 @@ function Configurator({ catalog, locale, t, modelMeta, cart }: Props & { catalog
         : null;
     const result = await addToCart({ configuration: design, designUrl: window.location.href, logo: cartLogo }, files);
     setCartState(result.ok ? "added" : result.reason);
+    if (result.ok) track("add_to_cart");
   }, [configuration, personalization, logo.choice, logo.artwork, originalFile]);
 
   const onDownload = useCallback(async () => {

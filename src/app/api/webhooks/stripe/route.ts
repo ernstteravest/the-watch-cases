@@ -65,6 +65,11 @@ export async function POST(request: Request) {
       providerRef: session.payment_intent ?? sessionId,
       amountCents: session.amount_total ?? 0,
     }).catch((e) => console.error("[webhook] payment record:", e));
+    // Visitor statistics: a paid order (for conversion figures). No personal data.
+    const { error: statError } = await db
+      .from("analytics_events")
+      .insert({ type: "order_paid", path: "/checkout", order_id: paid.id, value_cents: session.amount_total ?? null });
+    if (statError) console.error("[webhook] statistics:", statError.code);
   }
   if (paid) await sendConfirmation(sessionId).catch((e) => console.error("[webhook] confirmation e-mail:", e));
   return Response.json({ received: true });
