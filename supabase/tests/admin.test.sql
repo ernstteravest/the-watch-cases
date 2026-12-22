@@ -12,7 +12,39 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000d', 'support@example.com'),
   ('00000000-0000-0000-0000-00000000000e', 'former@example.com'),
   ('00000000-0000-0000-0000-00000000000f', 'stranger@example.com'),
-  ('00000000-0000-0000-0000-000000000010', 'drafter@example.com');
+  ('00000000-0000-0000-0000-000000000010', 'drafter@example.com'),
+  ('00000000-0000-0000-0000-000000000011', 'cofounder@example.com');
+
+-- The real roles are owner and cofounder (see 20261228100000_cofounder_role.sql).
+do $$ begin
+  if (select array_agg(id order by sort_order) from public.roles) <> array['owner', 'cofounder'] then
+    raise exception 'roles wrong: %', (select array_agg(id) from public.roles);
+  end if;
+  if (select array_agg(p.key order by p.key) from public.permissions p
+      where not exists (select 1 from public.role_permissions rp where rp.role_id = 'cofounder' and rp.permission = p.key))
+     <> array['audit.read', 'customers.delete', 'settings.manage', 'users.manage'] then
+    raise exception 'cofounder rights wrong';
+  end if;
+  if exists (select 1 from public.permissions p where not exists
+             (select 1 from public.role_permissions rp where rp.role_id = 'owner' and rp.permission = p.key)) then
+    raise exception 'owner misses a right';
+  end if;
+end $$;
+
+-- Test-only roles with narrower rights, so the checks below can prove that
+-- each right is enforced on its own (they were the old roles before the merge).
+insert into public.roles (id, name_nl, name_en) values
+  ('manager', 'Test manager', 'Test'), ('editor', 'Test redacteur', 'Test'), ('support', 'Test klantenservice', 'Test');
+insert into public.role_permissions (role_id, permission) values
+  ('manager', 'dashboard.view'), ('manager', 'orders.read'), ('manager', 'orders.manage'),
+  ('manager', 'orders.refund'), ('manager', 'customers.read'), ('manager', 'customers.manage'),
+  ('manager', 'customers.export'), ('manager', 'products.manage'), ('manager', 'content.edit'),
+  ('manager', 'content.publish'), ('manager', 'media.manage'), ('manager', 'analytics.view'),
+  ('manager', 'settings.read'), ('manager', 'discounts.manage'),
+  ('editor', 'dashboard.view'), ('editor', 'content.edit'), ('editor', 'content.publish'),
+  ('editor', 'media.manage'), ('editor', 'analytics.view'),
+  ('support', 'dashboard.view'), ('support', 'orders.read'), ('support', 'orders.manage'),
+  ('support', 'customers.read'), ('support', 'customers.manage'), ('support', 'customers.export');
 
 -- A test-only role that may edit drafts but not publish.
 insert into public.roles (id, name_nl, name_en) values ('drafter', 'Test', 'Test');
@@ -24,7 +56,8 @@ insert into public.profiles (id, email, full_name, role_id, active) values
   ('00000000-0000-0000-0000-00000000000c', 'editor@example.com',  'Editor',  'editor',  true),
   ('00000000-0000-0000-0000-00000000000d', 'support@example.com', 'Support', 'support', true),
   ('00000000-0000-0000-0000-00000000000e', 'former@example.com',  'Former',  'owner',   false),
-  ('00000000-0000-0000-0000-000000000010', 'drafter@example.com', 'Drafter', 'drafter', true);
+  ('00000000-0000-0000-0000-000000000010', 'drafter@example.com', 'Drafter', 'drafter', true),
+  ('00000000-0000-0000-0000-000000000011', 'cofounder@example.com', 'Mede-oprichter', 'cofounder', true);
 
 insert into public.content_pages (key, label_nl, label_en) values ('home', 'Home', 'Home') on conflict (key) do nothing;
 insert into storage.objects (bucket_id, name) values ('order-logos', 'test/logo.png');
@@ -307,3 +340,24 @@ do $$ begin
 end $$;
 
 select 'ALL ADMIN TESTS PASSED' as result;
+
+-- ── Mede-oprichter ────────────────────────────────────────────────
+set role authenticated;
+set request.jwt.claims to '{"sub":"00000000-0000-0000-0000-000000000011","aal":"aal2"}';
+do $$ begin
+  if not (public.has_permission('orders.refund') and public.has_permission('products.manage') and public.has_permission('content.publish')
+          and public.has_permission('discounts.manage') and public.has_permission('customers.export') and public.has_permission('settings.read')) then
+    raise exception 'cofounder misses a working right';
+  end if;
+  if public.has_permission('users.manage') or public.has_permission('settings.manage') or public.has_permission('customers.delete') or public.has_permission('audit.read') then
+    raise exception 'FAIL: cofounder has an owner-only right';
+  end if;
+  if exists (select 1 from public.audit_logs) then raise exception 'FAIL: cofounder reads the audit log'; end if;
+  begin update public.profiles set role_id = 'owner' where id = auth.uid();
+    if (select role_id from public.profiles where id = auth.uid()) = 'owner' then raise exception 'FAIL: cofounder made themselves owner'; end if;
+  exception when insufficient_privilege then null; end;
+  begin perform public.anonymize_customer(gen_random_uuid()); raise exception 'FAIL: cofounder anonymised';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select 'ALL CO-FOUNDER CHECKS PASSED';

@@ -17,8 +17,9 @@
 insert into public.permissions (key, description)
 values ('discounts.manage', 'Create, change and pause discount codes')
 on conflict (key) do nothing;
+-- Only roles that still exist (the later roles migration replaces 'manager').
 insert into public.role_permissions (role_id, permission)
-values ('owner', 'discounts.manage'), ('manager', 'discounts.manage')
+select r.id, 'discounts.manage' from public.roles r where r.id in ('owner', 'manager', 'cofounder')
 on conflict do nothing;
 
 -- ─────────────────────────── Codes ──────────────────────────────

@@ -163,7 +163,7 @@ Op `/beheer/teksten` past u elke tekst van de website aan, in het Nederlands en 
   Zodra privacy, cookies of voorwaarden een tekst hebben, verdwijnt de melding
   "Deze tekst wordt binnenkort toegevoegd".
 - Is de database niet bereikbaar, dan toont de website gewoon de standaardteksten.
-- Publiceren en herstellen komen in het logboek. Eigenaar, manager en redacteur mogen publiceren.
+- Publiceren en herstellen komen in het logboek. Eigenaar en mede-oprichter mogen publiceren.
 
 ## 9. Foto's en film (stap 11)
 
@@ -180,7 +180,7 @@ bovenaan de homepage, de brede foto's, de productfoto's …) heeft een eigen kaa
   Supabase afgespeeld; het gratis abonnement heeft ongeveer 5 GB dataverkeer per maand.
   Houd films dus kort en klein (liefst onder 5 MB, telefoonversie onder 2 MB).
 - Uploaden mag met het recht `media.manage`, publiceren met `content.publish`
-  (eigenaar en manager hebben beide).
+  (eigenaar en mede-oprichter hebben beide).
 - Supabase heeft per project ook een eigen maximale bestandsgrootte (**Storage → Settings →
   Upload file size limit**, gratis abonnement maximaal 50 MB). Staat die lager, dan geldt die.
 
@@ -215,7 +215,7 @@ creditnota's (met btw), betalingen, bestellingen en klanten. Elke download staat
 
 Voer eerst `supabase/migrations/20261227100000_discount_codes.sql` uit in de SQL Editor.
 
-Ga naar **Kortingscodes** (eigenaar en manager). Een code geeft een percentage of vast bedrag korting op de producten,
+Ga naar **Kortingscodes** (eigenaar en mede-oprichter). Een code geeft een percentage of vast bedrag korting op de producten,
 of gratis verzending. Optioneel: begin- en einddatum, maximaal aantal keer, één keer per klant (herkend aan het
 e-mailadres) en een minimaal bestelbedrag. Klanten vullen de code in bij het afrekenen; één code per bestelling.
 
@@ -225,6 +225,26 @@ e-mailadres) en een minimaal bestelbedrag. Klanten vullen de code in bij het afr
 - **Pauzeren** zet een code direct uit. Code, soort en hoogte liggen vast; wilt u die anders, maak dan een nieuwe code.
 - De korting staat op de betaalpagina (Stripe), in de bevestigingsmail, op de factuur en in de export van bestellingen.
 - Een bestelling kan niet onder € 0,50 uitkomen (het minimum van Stripe); zo'n code wordt bij het afrekenen geweigerd.
+
+## 12. Rollen: eigenaar en mede-oprichter
+
+Voer `supabase/migrations/20261228100000_cofounder_role.sql` uit in de SQL Editor. Er zijn daarna twee rollen:
+
+| | Eigenaar | Mede-oprichter |
+|---|---|---|
+| Bestellingen, terugbetalingen, facturen en creditnota's | ✓ | ✓ |
+| Klanten, privacyverzoeken, gegevens downloaden, export | ✓ | ✓ |
+| Prijzen, verzendkosten, kortingscodes | ✓ | ✓ |
+| Teksten, foto's en film, statistieken, dashboard | ✓ | ✓ |
+| Instellingen bekijken | ✓ | ✓ |
+| Beheerders uitnodigen, blokkeren of hun rol wijzigen | ✓ | – |
+| Bedrijfs- en btw-instellingen wijzigen | ✓ | – |
+| Klantgegevens definitief verwijderen (AVG) | ✓ | – |
+| Logboek bekijken | ✓ | – |
+
+Iedereen die eerder manager, redacteur of klantenservice was, is automatisch mede-oprichter geworden.
+Er blijft altijd minstens één actieve eigenaar; de database staat niet toe dat de laatste eigenaar wordt
+gedegradeerd of geblokkeerd.
 
 ## Hoe de beveiliging werkt
 

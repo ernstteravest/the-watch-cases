@@ -26,7 +26,7 @@ function RoleSelect({ roles, name, defaultValue, label }: { roles: RoleOption[];
       <select
         id={id}
         name={name}
-        defaultValue={defaultValue ?? roles.find((r) => r.id === "manager")?.id}
+        defaultValue={defaultValue ?? roles.find((r) => r.id === "cofounder")?.id}
         className="min-h-12 rounded-card border border-line-strong bg-paper px-3 text-base"
       >
         {roles.map((r) => (
