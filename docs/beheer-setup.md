@@ -265,6 +265,37 @@ Ga naar **Kleuren** (eigenaar en mede-oprichter):
 - De productfoto's op de rest van de website veranderen niet mee: dat zijn echte foto's (zie **Foto's en film**).
 - Kan de database even niet worden bereikt, dan gebruikt de configurator de ingebouwde kleuren.
 
+## 14. Meldingen (stap 15)
+
+Voer `supabase/migrations/20261230100000_notifications.sql` uit in de SQL Editor.
+
+**Wat u krijgt**, op thewatchcases@gmail.com (te wijzigen op **Meldingen**):
+
+- **Direct** bij een probleem: een betaling die niet kon worden verwerkt (of zonder bestelling), een orderbevestiging
+  die niet kon worden verstuurd, een terugbetaling die Stripe weigerde, niet kon worden opgeslagen of later mislukte, en
+  een fout bij het afrekenen. Hetzelfde probleem wordt hoogstens één keer per uur gemaild; herhalingen worden geteld.
+- **Elke ochtend** (alleen als er iets is): bestellingen die na 14 werkdagen nog niet zijn verzonden, en logo's die al
+  2 dagen of langer op goedkeuring wachten.
+- **Maandagochtend**: een weekoverzicht van de vorige week (bestellingen, omzet, terugbetalingen, kortingscodes,
+  bezoekers, meest gekozen modellen en kleuren, openstaande bestellingen en problemen).
+- De e-mails bevatten bestelnummers en links naar /beheer, geen namen, adressen of e-mailadressen van klanten.
+
+**Op de pagina Meldingen** ziet u of alles werkt, alle verstuurde meldingen (ook als e-mail nog niet is ingesteld), en
+kunt u als eigenaar het adres wijzigen, meldingen uitzetten, een testmelding sturen en het weekoverzicht direct sturen.
+Mede-oprichters kunnen de pagina bekijken.
+
+**Instellen in Vercel** (Settings → Environment Variables):
+
+1. `CRON_SECRET`: een lange willekeurige waarde (bijv. de uitkomst van `openssl rand -hex 32`). Vercel stuurt die mee
+   met de dagelijkse taak uit `vercel.json`; zonder deze waarde draaien de ochtendcontrole en het weekoverzicht niet.
+   Zet hem nooit in de code of in een chat.
+2. Daarna opnieuw deployen. Onder **Settings → Cron Jobs** ziet u de taak `/api/cron/meldingen`.
+3. Mailen gebeurt pas als Resend is ingesteld (`RESEND_API_KEY` en `EMAIL_FROM`, zie hierboven). Stuur daarna een
+   testmelding vanaf **Meldingen**.
+
+Op het gratis Hobby-abonnement draait de taak één keer per dag; het precieze tijdstip kan binnen het uur verschuiven
+(tussen ongeveer 7 en 9 uur Nederlandse tijd).
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.

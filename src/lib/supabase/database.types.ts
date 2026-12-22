@@ -134,7 +134,22 @@ export type Permission =
   | "settings.manage"
   | "users.manage"
   | "audit.read"
-  | "discounts.manage";
+  | "discounts.manage"
+  | "notifications.read";
+
+export type NotificationRow = {
+  id: string;
+  kind: "payment_unprocessed" | "confirmation_failed" | "refund_problem" | "checkout_failed" | "daily_check" | "weekly_summary" | "test";
+  dedupe_key: string;
+  subject: string;
+  body: string;
+  status: "pending" | "sent" | "skipped" | "failed" | "off";
+  recipient: string | null;
+  repeat_count: number;
+  created_at: string;
+  last_seen_at: string;
+  sent_at: string | null;
+};
 
 export type ConfiguratorColorRow = {
   id: string;
@@ -457,6 +472,11 @@ export type Database = {
         never
       >;
       invoices: Table<InvoiceRow, never, never>;
+      notifications: Table<
+        NotificationRow,
+        Pick<NotificationRow, "kind" | "subject" | "body"> & Partial<Pick<NotificationRow, "dedupe_key" | "status" | "recipient">>,
+        Partial<Pick<NotificationRow, "status" | "recipient" | "body" | "sent_at">>
+      >;
       configurator_colors: Table<
         ConfiguratorColorRow,
         Pick<ConfiguratorColorRow, "id" | "name_nl" | "name_en" | "hex" | "stitch"> &
@@ -491,6 +511,11 @@ export type Database = {
       issue_invoice: { Args: { p_order: string }; Returns: string };
       issue_credit_note: { Args: { p_invoice: string; p_amount_cents: number; p_reason: string }; Returns: string };
       anonymize_customer: { Args: { p_customer: string }; Returns: string[] };
+      record_notification: {
+        Args: { p_kind: string; p_key: string; p_subject: string; p_body: string; p_window: string };
+        Returns: { id: string | null; previous_repeats: number }[];
+      };
+      notification_weekly: { Args: { p_from: string; p_to: string }; Returns: Json };
       set_default_color: { Args: { p_color: string; p_side: "exterior" | "interior" }; Returns: null };
       check_discount: { Args: { p_code: string; p_email: string | null; p_subtotal: number; p_shipping: number }; Returns: DiscountCheck };
       discount_code_stats: {
