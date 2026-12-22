@@ -2,7 +2,8 @@
 
 import Link from "@/components/ui/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { catalogResult, surfaceSwatchHex } from "@/configurator/catalog";
+import { surfaceSwatchHex, validateConfiguration } from "@/configurator/catalog";
+import { catalogWithColors, type ColorSetting } from "@/configurator/catalog/color-settings";
 import { createLabels } from "@/configurator/labels";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/nl";
@@ -21,6 +22,8 @@ type Props = {
   /** Price per model in cents (incl. VAT); null = not decided yet. */
   prices: Record<string, number | null>;
   links: { checkout: string; configure: string; collection: string };
+  /** Colours from /beheer/kleuren (null: the built-in colours). */
+  colors: ColorSetting[] | null;
 };
 
 function LogoThumb({
@@ -67,8 +70,9 @@ function LogoThumb({
   );
 }
 
-export function CartView({ locale, t, summaryTexts, prices, links }: Props) {
+export function CartView({ locale, t, summaryTexts, prices, links, colors }: Props) {
   const lines = useCart();
+  const catalogResult = useMemo(() => catalogWithColors(colors), [colors]);
   const catalog = catalogResult.ok ? catalogResult.value : null;
   const labels = useMemo(() => (catalog ? createLabels(catalog, locale) : null), [catalog, locale]);
 
@@ -118,7 +122,11 @@ export function CartView({ locale, t, summaryTexts, prices, links }: Props) {
                     line.logo ? { mode: line.logo.mode, color: line.logo.color, name: line.logo.name } : null,
                   )}
                 </p>
-                {!isProductEnabled(c.product) && <p className="text-sm font-semibold text-accent">{t.unavailable}</p>}
+                {!isProductEnabled(c.product) ? (
+                  <p className="text-sm font-semibold text-accent">{t.unavailable}</p>
+                ) : (
+                  !validateConfiguration(catalog, c).ok && <p className="text-sm font-semibold text-accent">{t.designUnavailable}</p>
+                )}
                 {line.logo && (
                   <LogoThumb
                     id={line.id}

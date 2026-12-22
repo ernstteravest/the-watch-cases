@@ -97,6 +97,8 @@ export const colorSchema = z.object({
   stitch: hexSchema,
   /** Optional per-material shade, e.g. suede usually reads lighter. Keyed by material id. */
   tones: z.record(z.string(), hexSchema).optional(),
+  /** Translated names (from /beheer/kleuren); labels.ts is used when missing. */
+  names: z.object({ nl: z.string().min(1).optional(), en: z.string().min(1).optional() }).optional(),
 });
 
 export const finishSchema = z.enum(["pebbled", "smooth", "suede"]);

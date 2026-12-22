@@ -1,4 +1,5 @@
-import { getCatalog, type Configuration } from "@/configurator/catalog";
+import type { Configuration } from "@/configurator/catalog";
+import { getLiveCatalog } from "@/lib/catalog/colors";
 import { createLabels } from "@/configurator/labels";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { orderConfirmationEmail } from "@/lib/email/order-confirmation";
@@ -81,7 +82,7 @@ async function sendConfirmation(sessionId: string) {
   const order = await getOrderForConfirmation(db, sessionId);
   if (!order?.customers) return;
   const t = await getDictionary(order.locale);
-  const catalog = getCatalog();
+  const catalog = await getLiveCatalog();
   const labels = createLabels(catalog, order.locale);
   const lines = order.order_items.map((item) => {
     const c = item.configuration as unknown as Configuration;

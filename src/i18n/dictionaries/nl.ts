@@ -348,6 +348,7 @@ const nl = {
     logoMissing: "Het logo van dit ontwerp is niet meer beschikbaar in deze browser. Wijzig het ontwerp en upload het logo opnieuw.",
     each: "per stuk",
     unavailable: "Dit model is op dit moment niet beschikbaar. Verwijder het uit uw winkelmand om te kunnen bestellen.",
+    designUnavailable: "Een kleur van dit ontwerp is op dit moment niet beschikbaar. Wijzig het ontwerp of verwijder het om te kunnen bestellen.",
   },
   checkout: {
     title: "Afrekenen",

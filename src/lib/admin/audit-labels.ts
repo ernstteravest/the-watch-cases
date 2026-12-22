@@ -56,6 +56,9 @@ export const auditLabels: Record<string, string> = {
   "discount.updated": "Kortingscode gewijzigd",
   "discount.paused": "Kortingscode gepauzeerd",
   "discount.activated": "Kortingscode geactiveerd",
+  "color.created": "Kleur toegevoegd",
+  "color.updated": "Kleur gewijzigd",
+  "color.default": "Standaardkleur gewijzigd",
 };
 
 /** Security events that deserve attention in the log. */
@@ -116,6 +119,8 @@ export function describeDetails(details: unknown, roleNames: Record<string, stri
   if (typeof d.invoice === "string" && d.invoice) parts.push(d.invoice);
   if (typeof d.setting === "string") parts.push(d.setting);
   if (typeof d.export === "string") parts.push(`${d.export}${typeof d.period === "string" ? `, ${d.period}` : ""}`);
+  if (typeof d.color === "string") parts.push(`${d.color}${d.active === false ? " (uit)" : ""}`);
+  if (typeof d.side === "string") parts.push(d.side);
   if (typeof d.code === "string") parts.push(`${d.code}${typeof d.discount === "string" ? ` (${d.discount})` : ""}`);
   if (typeof d.request === "string") parts.push(requestLabels[d.request] ?? d.request);
   if (typeof d.status === "string" && d.status in requestStatusLabels) parts.push(requestStatusLabels[d.status]);

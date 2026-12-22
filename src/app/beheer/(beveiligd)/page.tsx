@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
 import { can, requireAdmin } from "@/lib/admin/auth";
-import { label, loadDashboard, type Designs, type Sales, type Traffic } from "@/lib/admin/dashboard";
+import { colorNames, label, loadDashboard, type Designs, type Sales, type Traffic } from "@/lib/admin/dashboard";
 import { change, isPeriodKey, periods, toWeeks, type PeriodKey } from "@/lib/admin/dashboard-period";
 import { formatEuro } from "@/lib/orders/admin-rules";
 import { ColumnChart, formatDay, RankList, StatTile } from "@/components/beheer/charts";
@@ -115,8 +115,9 @@ function TrafficPanel({ traffic, days }: { traffic: Traffic; days: number }) {
   );
 }
 
-function DesignsPanel({ designs }: { designs: Designs }) {
+async function DesignsPanel({ designs }: { designs: Designs }) {
   const top = designs.top;
+  const color = await colorNames();
   return (
     <Panel
       title="Populaire ontwerpen"
@@ -128,9 +129,9 @@ function DesignsPanel({ designs }: { designs: Designs }) {
     >
       <div className="grid gap-6 md:grid-cols-2">
         <RankList title="Modellen" items={top.models ?? []} total={designs.boxes} empty="Nog geen verkochte boxen in deze periode." />
-        <RankList title="Combinaties" items={(top.combinations ?? []).map((i) => ({ ...i, label: label.combination(i.label) }))} total={designs.boxes} empty="—" />
-        <RankList title="Kleur buitenkant" items={(top.exteriors ?? []).map((i) => ({ ...i, label: label.color(i.label) }))} total={designs.boxes} empty="—" />
-        <RankList title="Kleur binnenkant" items={(top.interiors ?? []).map((i) => ({ ...i, label: label.color(i.label) }))} total={designs.boxes} empty="—" />
+        <RankList title="Combinaties" items={(top.combinations ?? []).map((i) => ({ ...i, label: label.combination(i.label, color) }))} total={designs.boxes} empty="—" />
+        <RankList title="Kleur buitenkant" items={(top.exteriors ?? []).map((i) => ({ ...i, label: color(i.label) }))} total={designs.boxes} empty="—" />
+        <RankList title="Kleur binnenkant" items={(top.interiors ?? []).map((i) => ({ ...i, label: color(i.label) }))} total={designs.boxes} empty="—" />
         {(top.logos?.length ?? 0) > 0 && (
           <RankList title="Logo" items={(top.logos ?? []).map((i) => ({ ...i, label: label.logo(i.label) }))} total={designs.boxes} />
         )}

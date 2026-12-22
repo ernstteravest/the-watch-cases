@@ -246,6 +246,25 @@ Iedereen die eerder manager, redacteur of klantenservice was, is automatisch med
 Er blijft altijd minstens één actieve eigenaar; de database staat niet toe dat de laatste eigenaar wordt
 gedegradeerd of geblokkeerd.
 
+## 13. Kleuren in de configurator (stap 14)
+
+Voer `supabase/migrations/20261229100000_configurator_colors.sql` uit in de SQL Editor. Hij begint met de kleuren
+die de website nu heeft, dus voor klanten verandert er niets tot u iets wijzigt.
+
+Ga naar **Kleuren** (eigenaar en mede-oprichter):
+
+- **Per kleur**: Nederlandse en Engelse naam, aanbieden voor de buitenkant en/of de binnenkant, en **Beschikbaar**
+  (uitzetten als het leer op is). Kleuren worden nooit verwijderd; oude bestellingen houden hun kleur.
+- **Nieuwe kleur**: naam, kleur van het leer en de stiksels (met kleurkiezer en voorbeeld), en optioneel een iets
+  andere tint voor suède en glad nappaleer.
+- **Standaard voor buitenkant/binnenkant**: de kleur die klanten als eerste zien.
+- De database bewaakt dat er altijd minstens één kleur voor beide kanten is, en dat de standaardkleur aan staat.
+- Wijzigingen staan direct online in de configurator (ook in 3D), de winkelmand en het afrekenen. Een ontwerp in een
+  kleur die uit staat, wordt in de winkelmand gemarkeerd en kan niet worden besteld; een gedeelde link opent dan met
+  de standaardkleur.
+- De productfoto's op de rest van de website veranderen niet mee: dat zijn echte foto's (zie **Foto's en film**).
+- Kan de database even niet worden bereikt, dan gebruikt de configurator de ingebouwde kleuren.
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.

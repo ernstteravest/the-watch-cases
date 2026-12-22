@@ -1,5 +1,5 @@
 import "server-only";
-import { getCatalog } from "@/configurator/catalog";
+import { getLiveCatalog } from "@/lib/catalog/colors";
 import { createLabels } from "@/configurator/labels";
 import type { SessionDb } from "@/lib/supabase/session";
 import { periodRange, type PeriodKey } from "./dashboard-period";
@@ -56,7 +56,10 @@ export async function loadDashboard(db: SessionDb, period: PeriodKey, rights: { 
 }
 
 // ─────────────────────────── Labels in Dutch ───────────────────────────
-const labels = createLabels(getCatalog(), "nl");
+/** Dutch colour names, including colours added in /beheer/kleuren. */
+export async function colorNames(): Promise<(id: string) => string> {
+  return createLabels(await getLiveCatalog(), "nl").color;
+}
 const regions = new Intl.DisplayNames(["nl"], { type: "region" });
 
 const deviceNames: Record<string, string> = { mobile: "Mobiel", tablet: "Tablet", desktop: "Computer", unknown: "Onbekend" };
@@ -74,10 +77,10 @@ export const label = {
       return c;
     }
   },
-  color: (id: string) => labels.color(id),
-  combination: (pair: string) => {
+  /** Colour names come from the live catalog (see colorNames). */
+  combination: (pair: string, color: (id: string) => string) => {
     const [outside, inside] = pair.split("|");
-    return `${labels.color(outside ?? "")} buiten · ${labels.color(inside ?? "").toLowerCase()} binnen`;
+    return `${color(outside ?? "")} buiten · ${color(inside ?? "").toLowerCase()} binnen`;
   },
   logo: (mode: string) => logoNames[mode] ?? mode,
 };

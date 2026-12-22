@@ -2,8 +2,11 @@
  * ─────────────────────────────────────────────────────────────────────────────
  *  WATCH BOX CONFIGURATOR — OPTIONS CATALOG
  * ─────────────────────────────────────────────────────────────────────────────
- *  This is the single place to edit products, colours, leathers, leather pieces,
+ *  This is the single place to edit products, leathers, leather pieces,
  *  personalization rules and presentation settings. No 3D code needs to change.
+ *  Colours are managed in /beheer/kleuren (table configurator_colors); the
+ *  `colors` and surface lists below are the built-in fallback, used when the
+ *  database can't be reached (see catalog/color-settings.ts).
  *
  *  The catalog is validated when it is loaded (src/catalog/loadCatalog.ts):
  *  unknown ids, defaults outside a palette, circular "match:" references,

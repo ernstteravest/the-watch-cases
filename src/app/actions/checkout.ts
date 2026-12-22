@@ -1,7 +1,8 @@
 "use server";
 
 import { isProductEnabled } from "@/catalog/availability";
-import { getCatalog, type Configuration } from "@/configurator/catalog";
+import type { Configuration } from "@/configurator/catalog";
+import { getLiveCatalog } from "@/lib/catalog/colors";
 import { site } from "@/config/site";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { href } from "@/i18n/routes";
@@ -65,7 +66,7 @@ async function quote(lines: unknown, country: string) {
   const db = createAdminClient();
   if (!db) return { db: null, result: { ok: false as const, error: { code: "UNAVAILABLE" as const } } };
   const [prices, costs] = await Promise.all([loadPriceList(db), shippingCosts(db)]);
-  return { db, result: quoteOrder(getCatalog(), prices, sanitizeLines(lines), { country, costs }, isProductEnabled) };
+  return { db, result: quoteOrder(await getLiveCatalog(), prices, sanitizeLines(lines), { country, costs }, isProductEnabled) };
 }
 
 /**

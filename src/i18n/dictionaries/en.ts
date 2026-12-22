@@ -346,6 +346,7 @@ const en: Dictionary = {
     logoMissing: "This design’s logo is no longer available in this browser. Edit the design and upload the logo again.",
     each: "each",
     unavailable: "This model isn’t available at the moment. Remove it from your bag to place your order.",
+    designUnavailable: "A colour in this design isn’t available at the moment. Change the design or remove it to place your order.",
   },
   checkout: {
     title: "Checkout",

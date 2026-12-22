@@ -9,14 +9,16 @@ import { ThreeCanvas } from "@remotion/three";
 import { useMemo } from "react";
 import { AbsoluteFill, useRemotionEnvironment, useVideoConfig } from "remotion";
 import { NeutralToneMapping, PCFShadowMap } from "three";
-import { getCatalog, InvalidConfigurationError, validateRenderProps, type RenderProps } from "../catalog";
+import { InvalidConfigurationError, validateRenderProps, type RenderProps } from "../catalog";
+import { activeCatalog } from "../catalog/active";
 import { describeScene } from "../scene/describeScene";
 import { WatchBoxScene } from "../scene/WatchBoxScene";
 
 const SHADOWS = { enabled: true, type: PCFShadowMap } as const;
 
 export const WatchBoxStill: React.FC<RenderProps> = (props) => {
-  const catalog = getCatalog(); // throws CatalogValidationError for a broken config/options.ts
+  // The configurator's catalog (with the colours from /beheer); throws for a broken config/options.ts.
+  const catalog = activeCatalog();
   const { width, height } = useVideoConfig();
   const { isRendering } = useRemotionEnvironment();
 
