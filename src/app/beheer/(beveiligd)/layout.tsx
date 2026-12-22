@@ -9,11 +9,14 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/beheer
   const items: NavItem[] = [
     { href: "/beheer", label: "Overzicht" },
     ...(can(admin, "orders.read") ? [{ href: "/beheer/bestellingen", label: "Bestellingen" }] : []),
+    ...(can(admin, "customers.read") ? [{ href: "/beheer/klanten", label: "Klanten" }] : []),
     ...(can(admin, "products.manage") ? [{ href: "/beheer/prijzen", label: "Prijzen" }] : []),
     ...(can(admin, "content.edit") ? [{ href: "/beheer/teksten", label: "Teksten" }] : []),
     ...(can(admin, "content.edit") ? [{ href: "/beheer/foto-en-film", label: "Foto's en film" }] : []),
+    ...(can(admin, "orders.read") || can(admin, "customers.export") ? [{ href: "/beheer/export", label: "Export" }] : []),
     ...(can(admin, "users.manage") ? [{ href: "/beheer/beheerders", label: "Beheerders" }] : []),
     ...(can(admin, "audit.read") ? [{ href: "/beheer/logboek", label: "Logboek" }] : []),
+    ...(can(admin, "settings.read") ? [{ href: "/beheer/instellingen", label: "Instellingen" }] : []),
     { href: "/beheer/account", label: "Mijn account" },
   ];
   return (

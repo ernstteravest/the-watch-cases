@@ -33,6 +33,8 @@ export type CustomerRow = {
   last_name: string | null;
   phone: string | null;
   auth_user_id: string | null;
+  /** Set when the customer's personal data was removed (GDPR erasure). */
+  anonymized_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -277,6 +279,29 @@ export type DataRequestRow = {
   updated_at: string;
 };
 
+export type InvoiceLine = { description: string; quantity: number; unit_cents: number; total_cents: number };
+
+export type InvoiceRow = {
+  id: string;
+  number: string;
+  kind: "invoice" | "credit_note";
+  order_id: string;
+  credits_invoice_id: string | null;
+  issued_at: string;
+  locale: "nl" | "en";
+  currency: "EUR";
+  lines: InvoiceLine[];
+  /** Incl. VAT; negative on a credit note. */
+  total_cents: number;
+  vat_rate: number;
+  vat_cents: number;
+  vat_treatment: "standard" | "reverse_charge" | "exempt";
+  buyer: Json;
+  seller: Json;
+  reason: string | null;
+  created_by: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -380,9 +405,10 @@ export type Database = {
         Pick<AnalyticsEventRow, "type" | "path"> & Partial<Omit<AnalyticsEventRow, "id" | "created_at" | "type" | "path">>,
         never
       >;
+      invoices: Table<InvoiceRow, never, never>;
       data_requests: Table<
         DataRequestRow,
-        Pick<DataRequestRow, "email" | "type"> & Partial<Pick<DataRequestRow, "customer_id" | "notes" | "due_at">>,
+        Pick<DataRequestRow, "email" | "type"> & Partial<Pick<DataRequestRow, "customer_id" | "notes" | "received_at" | "due_at">>,
         Partial<Pick<DataRequestRow, "status" | "completed_at" | "notes" | "handled_by" | "due_at">>
       >;
     };
@@ -399,6 +425,9 @@ export type Database = {
       published_content: { Args: Record<string, never>; Returns: PublishedContentRow[] };
       hit_rate_limit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: boolean };
       analytics_salt_for_today: { Args: Record<string, never>; Returns: string };
+      issue_invoice: { Args: { p_order: string }; Returns: string };
+      issue_credit_note: { Args: { p_invoice: string; p_amount_cents: number; p_reason: string }; Returns: string };
+      anonymize_customer: { Args: { p_customer: string }; Returns: string[] };
       dashboard_sales: { Args: { p_from: string; p_to: string }; Returns: Json };
       dashboard_traffic: { Args: { p_from: string; p_to: string }; Returns: Json };
       dashboard_designs: { Args: { p_from: string; p_to: string }; Returns: Json };
