@@ -49,6 +49,8 @@ export type OrderRow = {
   subtotal_cents: number;
   shipping_cents: number;
   discount_cents: number;
+  discount_code_id: string | null;
+  discount_code: string | null;
   tax_cents: number | null;
   total_cents: number;
   shipping_country: "NL" | "BE" | "DE";
@@ -131,7 +133,37 @@ export type Permission =
   | "settings.read"
   | "settings.manage"
   | "users.manage"
-  | "audit.read";
+  | "audit.read"
+  | "discounts.manage";
+
+export type DiscountKind = "percent" | "amount" | "free_shipping";
+export type DiscountCodeRow = {
+  id: string;
+  code: string;
+  kind: DiscountKind;
+  /** percent: 1–100; amount: cents; free_shipping: 0 */
+  value: number;
+  min_subtotal_cents: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  max_uses: number | null;
+  once_per_customer: boolean;
+  active: boolean;
+  note: string | null;
+  created_at: string;
+  created_by: string | null;
+  updated_at: string;
+};
+/** Result of check_discount: problem is null when the code can be used. */
+export type DiscountCheck = {
+  id?: string;
+  code?: string;
+  kind?: DiscountKind;
+  value?: number;
+  min_subtotal_cents?: number;
+  amount_cents?: number;
+  problem: "invalid" | "used_up" | "min_order" | "already_used" | null;
+};
 
 export type RoleRow = { id: string; name_nl: string; name_en: string; description: string | null; sort_order: number };
 export type PermissionRow = { key: string; description: string };
@@ -321,6 +353,7 @@ export type Database = {
               OrderRow,
               | "shipping_cents"
               | "discount_cents"
+              | "discount_code_id"
               | "tax_cents"
               | "billing_address"
               | "payment_provider"
@@ -406,6 +439,12 @@ export type Database = {
         never
       >;
       invoices: Table<InvoiceRow, never, never>;
+      discount_codes: Table<
+        DiscountCodeRow,
+        Pick<DiscountCodeRow, "code" | "kind" | "value" | "created_by"> &
+          Partial<Pick<DiscountCodeRow, "min_subtotal_cents" | "starts_at" | "ends_at" | "max_uses" | "once_per_customer" | "active" | "note">>,
+        Partial<Pick<DiscountCodeRow, "min_subtotal_cents" | "starts_at" | "ends_at" | "max_uses" | "once_per_customer" | "active" | "note">>
+      >;
       data_requests: Table<
         DataRequestRow,
         Pick<DataRequestRow, "email" | "type"> & Partial<Pick<DataRequestRow, "customer_id" | "notes" | "received_at" | "due_at">>,
@@ -428,6 +467,11 @@ export type Database = {
       issue_invoice: { Args: { p_order: string }; Returns: string };
       issue_credit_note: { Args: { p_invoice: string; p_amount_cents: number; p_reason: string }; Returns: string };
       anonymize_customer: { Args: { p_customer: string }; Returns: string[] };
+      check_discount: { Args: { p_code: string; p_email: string | null; p_subtotal: number; p_shipping: number }; Returns: DiscountCheck };
+      discount_code_stats: {
+        Args: Record<string, never>;
+        Returns: { code_id: string; uses: number; holding: number; discount_cents: number; revenue_cents: number }[];
+      };
       dashboard_sales: { Args: { p_from: string; p_to: string }; Returns: Json };
       dashboard_traffic: { Args: { p_from: string; p_to: string }; Returns: Json };
       dashboard_designs: { Args: { p_from: string; p_to: string }; Returns: Json };

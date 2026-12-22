@@ -10,6 +10,8 @@ export type ConfirmationData = {
   orderNumber: string;
   lines: { description: string; quantity: number; lineTotalCents: number }[];
   shippingCents: number;
+  /** Discount code and amount, when one was used. */
+  discount?: { code: string; cents: number } | null;
   totalCents: number;
   requiresLogoReview: boolean;
 };
@@ -23,6 +25,7 @@ const copy = {
     logo: "Uw bestelling bevat een logo. Wij controleren het logo eerst en nemen contact met u op als er iets aangepast moet worden, voordat de productie begint.",
     overview: "Uw bestelling",
     shipping: "Verzending",
+    discount: (code: string) => `Korting (${code})`,
     free: "gratis",
     total: "Totaal (incl. btw)",
     questions: `Vragen? Beantwoord deze e-mail of schrijf naar ${site.email}.`,
@@ -36,6 +39,7 @@ const copy = {
     logo: "Your order includes a logo. We check the logo first and will contact you if anything needs adjusting before production starts.",
     overview: "Your order",
     shipping: "Shipping",
+    discount: (code: string) => `Discount (${code})`,
     free: "free",
     total: "Total (incl. VAT)",
     questions: `Questions? Reply to this e-mail or write to ${site.email}.`,
@@ -60,6 +64,7 @@ export function orderConfirmationEmail(d: ConfirmationData): Email {
     `${c.overview} ${d.orderNumber}`,
     ...d.lines.map((l) => `${l.quantity} × ${l.description} — ${price(l.lineTotalCents)}`),
     `${c.shipping}: ${shipping}`,
+    ...(d.discount ? [`${c.discount(d.discount.code)}: − ${price(d.discount.cents)}`] : []),
     `${c.total}: ${price(d.totalCents)}`,
     "",
     c.questions,
@@ -83,6 +88,7 @@ ${paragraphs.map((p) => `<p style="line-height:1.6;color:#4f4943">${escape(p)}</
 <h2 style="font-size:16px;margin:28px 0 8px">${escape(c.overview)} ${escape(d.orderNumber)}</h2>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${rows}
 <tr><td style="padding:8px 0">${escape(c.shipping)}</td><td style="padding:8px 0;text-align:right">${escape(shipping)}</td></tr>
+${d.discount ? `<tr><td style="padding:8px 0">${escape(c.discount(d.discount.code))}</td><td style="padding:8px 0;text-align:right">− ${price(d.discount.cents)}</td></tr>` : ""}
 <tr><td style="padding:8px 0;font-weight:bold">${escape(c.total)}</td><td style="padding:8px 0;text-align:right;font-weight:bold">${price(d.totalCents)}</td></tr></table>
 <p style="margin-top:28px;line-height:1.6;color:#4f4943">${escape(c.questions)}</p>
 <p style="white-space:pre-line;color:#4f4943">${escape(c.sign)}</p>

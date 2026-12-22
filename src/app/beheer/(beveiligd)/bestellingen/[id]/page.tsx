@@ -446,7 +446,7 @@ export default async function OrderPage({ params }: PageProps<"/beheer/bestellin
                 rows={[
                   ["Subtotaal", formatEuro(order.subtotal_cents)],
                   ["Verzending", order.shipping_cents === 0 ? "Gratis" : formatEuro(order.shipping_cents)],
-                  ...(order.discount_cents > 0 ? ([["Korting", `− ${formatEuro(order.discount_cents)}`]] as [string, ReactNode][]) : []),
+                  ...(order.discount_cents > 0 ? ([[order.discount_code ? `Korting (${order.discount_code})` : "Korting", `− ${formatEuro(order.discount_cents)}`]] as [string, ReactNode][]) : []),
                   ["Totaal", <strong key="t">{formatEuro(order.total_cents)}</strong>],
                   ["Betaald op", formatDateTime(order.paid_at)],
                   ...(money.refundedCents > 0 ? ([["Terugbetaald", formatEuro(money.refundedCents)]] as [string, ReactNode][]) : []),

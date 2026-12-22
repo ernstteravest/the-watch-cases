@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { checkoutSessionForm, refundForm, refundStatus, stripeStatus, verifyStripeSignature } = await import("./stripe");
+const { checkoutSessionForm, couponForm, refundForm, refundStatus, stripeStatus, verifyStripeSignature } = await import("./stripe");
 
 const secret = "whsec_test";
 const sign = (payload: string, t: number, key = secret) =>
@@ -47,6 +47,7 @@ describe("Stripe Checkout session", () => {
       email: "a@example.com",
       lines: [{ name: "Duo", quantity: 2, unitAmountCents: 34900 }],
       shipping: { label: "Verzending", amountCents: 0 },
+      discount: null,
       successUrl: "https://x/ok",
       cancelUrl: "https://x/cancel",
     });
@@ -56,6 +57,30 @@ describe("Stripe Checkout session", () => {
     expect(form.has("line_items[1][quantity]")).toBe(false);
     expect(form.get("metadata[order_number]")).toBe("TWC-2026-0001");
     expect(form.get("mode")).toBe("payment");
+    expect(form.has("discounts[0][coupon]")).toBe(false);
+  });
+
+  it("adds a one-off coupon for exactly the order's discount", () => {
+    const input = {
+      orderId: "o2",
+      orderNumber: "TWC-2026-0002",
+      locale: "nl" as const,
+      email: "a@example.com",
+      lines: [{ name: "Duo", quantity: 1, unitAmountCents: 34900 }],
+      shipping: { label: "Verzending", amountCents: 1295 },
+      discount: { name: "Korting WELKOM10-EXTRA-LANGE-NAAM-VOOR-STRIPE", amountCents: 3490 },
+      successUrl: "https://x/ok",
+      cancelUrl: "https://x/cancel",
+    };
+    const coupon = couponForm(input);
+    expect(coupon.get("amount_off")).toBe("3490");
+    expect(coupon.get("currency")).toBe("eur");
+    expect(coupon.get("duration")).toBe("once");
+    expect(coupon.get("max_redemptions")).toBe("1");
+    expect(coupon.get("name")!.length).toBeLessThanOrEqual(40);
+    const form = checkoutSessionForm(input, "co_123");
+    expect(form.get("discounts[0][coupon]")).toBe("co_123");
+    expect(form.get("line_items[1][price_data][unit_amount]")).toBe("1295");
   });
 });
 

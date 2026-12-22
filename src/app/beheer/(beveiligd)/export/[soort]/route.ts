@@ -84,8 +84,8 @@ async function paymentsCsv(db: SessionDb, r: ExportRange) {
 }
 
 async function ordersCsv(db: SessionDb, r: ExportRange) {
-  const rows = await all<{ id: string; order_number: string; created_at: string; status: OrderStatus; paid_at: string | null; subtotal_cents: number; shipping_cents: number; discount_cents: number; total_cents: number; shipping_country: string }>((a, b) =>
-    db.from("orders").select("id, order_number, created_at, status, paid_at, subtotal_cents, shipping_cents, discount_cents, total_cents, shipping_country")
+  const rows = await all<{ id: string; order_number: string; created_at: string; status: OrderStatus; paid_at: string | null; subtotal_cents: number; shipping_cents: number; discount_cents: number; discount_code: string | null; total_cents: number; shipping_country: string }>((a, b) =>
+    db.from("orders").select("id, order_number, created_at, status, paid_at, subtotal_cents, shipping_cents, discount_cents, discount_code, total_cents, shipping_country")
       .gte("created_at", r.from.toISOString()).lt("created_at", r.to.toISOString()).neq("status", "pending_payment").order("created_at").range(a, b) as never,
   );
   const invoiceNumbers = new Map<string, string>();
@@ -95,10 +95,10 @@ async function ordersCsv(db: SessionDb, r: ExportRange) {
     for (const inv of data ?? []) invoiceNumbers.set(inv.order_id, inv.number);
   }
   return toCsv(
-    ["Bestelnummer", "Besteld op", "Status", "Betaald op", "Land", "Subtotaal", "Verzending", "Korting", "Totaal", "Factuur"],
+    ["Bestelnummer", "Besteld op", "Status", "Betaald op", "Land", "Subtotaal", "Verzending", "Korting", "Kortingscode", "Totaal", "Factuur"],
     rows.map((o): Cell[] => [
       o.order_number, csvDate(o.created_at), statusLabels[o.status], csvDate(o.paid_at), o.shipping_country,
-      csvAmount(o.subtotal_cents), csvAmount(o.shipping_cents), csvAmount(-o.discount_cents), csvAmount(o.total_cents), invoiceNumbers.get(o.id) ?? "",
+      csvAmount(o.subtotal_cents), csvAmount(o.shipping_cents), csvAmount(-o.discount_cents), o.discount_code ?? "", csvAmount(o.total_cents), invoiceNumbers.get(o.id) ?? "",
     ]),
   );
 }

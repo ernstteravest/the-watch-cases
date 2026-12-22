@@ -33,4 +33,11 @@ describe("order confirmation e-mail", () => {
     expect(mail.html).toContain("&lt;b&gt;Bob&lt;/b&gt;");
     expect(mail.html).not.toContain("<b>Bob</b>");
   });
+
+  it("shows the discount code and amount", () => {
+    const mail = orderConfirmationEmail({ ...base, locale: "nl", discount: { code: "WELKOM10", cents: 3490 }, totalCents: 31410 });
+    expect(mail.text).toMatch(/Korting \(WELKOM10\): − €\s?34,90/);
+    expect(mail.html).toContain("Korting (WELKOM10)");
+    expect(orderConfirmationEmail({ ...base, locale: "nl" }).text).not.toContain("Korting");
+  });
 });
