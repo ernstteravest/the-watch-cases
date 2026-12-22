@@ -296,6 +296,53 @@ Mede-oprichters kunnen de pagina bekijken.
 Op het gratis Hobby-abonnement draait de taak één keer per dag; het precieze tijdstip kan binnen het uur verschuiven
 (tussen ongeveer 7 en 9 uur Nederlandse tijd).
 
+## Checklist voor de livegang
+
+Alles op één plek, in een handige volgorde. De details staan in de hoofdstukken hierboven. Zet nooit sleutels of
+wachtwoorden in de code, in GitHub of in een chat: alleen in Vercel en Supabase zelf.
+
+**1. Supabase**
+
+- [ ] Alle migraties uit `supabase/migrations/` zijn uitgevoerd, in volgorde (de tabel in `supabase/README.md` laat
+  per migratie zien waaraan u dat herkent).
+- [ ] Auth → URL Configuration: Site URL en Redirect URL wijzen naar het echte domein (hoofdstuk 2).
+- [ ] Er is een eigenaar met tweestapsverificatie, en mede-oprichters zijn uitgenodigd via **Beheerders**.
+- [ ] Kijk welke back-ups uw Supabase-abonnement bevat, en maak daarnaast regelmatig exports via **Export**.
+
+**2. Vercel → Settings → Environment Variables** (alleen de namen staan in `.env.example`)
+
+- [ ] Nodig: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`.
+- [ ] Aanbevolen: `ADMIN_HASH_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` en `TURNSTILE_SECRET_KEY` (hoofdstuk 4).
+- [ ] Bij de livegang: `NEXT_PUBLIC_SITE_URL` (het echte domein) en `NEXT_PUBLIC_ALLOW_INDEXING=true`, zodat Google de
+  website mag tonen. Daarna opnieuw deployen.
+
+**3. In /beheer**
+
+- [ ] **Instellingen**: bedrijfsgegevens en btw (overleg de btw met uw boekhouder); zonder deze gegevens geen facturen.
+- [ ] **Prijzen**: prijzen, verzendkosten en welke modellen te koop zijn.
+- [ ] **Teksten**: privacyverklaring, algemene voorwaarden, contact en veelgestelde vragen nagelezen en gepubliceerd.
+- [ ] **Kleuren** en **Foto's en film**: zoals u ze wilt.
+- [ ] **Meldingen**: het juiste e-mailadres.
+
+**4. E-mail (Resend)**
+
+- [ ] Een eigen domein geverifieerd in Resend, daarna `RESEND_API_KEY` en `EMAIL_FROM` in Vercel.
+- [ ] Testmelding sturen vanaf **Meldingen**, en een testbestelling plaatsen om de orderbevestiging te zien.
+
+**5. Betalingen (Stripe)**: eerst in testmodus
+
+- [ ] `STRIPE_SECRET_KEY` met een **test**sleutel (`sk_test_…`).
+- [ ] In Stripe een webhook naar `https://<uw-domein>/api/webhooks/stripe` met de gebeurtenissen
+  `checkout.session.completed`, `checkout.session.async_payment_succeeded` en `refund.updated`; zet het
+  ondertekeningsgeheim in `STRIPE_WEBHOOK_SECRET`.
+- [ ] Een testbestelling helemaal doorlopen: betalen, kortingscode, logo goedkeuren, verzenden, terugbetalen, factuur.
+- [ ] Pas daarna live: een live sleutel (`sk_live_…`), een nieuwe webhook in live-modus met een eigen
+  `STRIPE_WEBHOOK_SECRET`, en bewust `STRIPE_ALLOW_LIVE=true`. Zonder die laatste weigert de website een live sleutel.
+
+**6. Nog te beslissen** (in de code nog leeg)
+
+- [ ] Links naar Instagram en LinkedIn (`src/config/site.ts`).
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.
