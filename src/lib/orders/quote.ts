@@ -13,6 +13,7 @@ import {
   type LogoFormat,
 } from "@/configurator/catalog";
 import { site } from "@/config/site";
+import type { AppliedDiscount } from "./discount";
 
 /** The uploaded logo file, described (the file itself is uploaded separately). */
 export type LogoFileInfo = { name: string; format: LogoFormat; width: number; height: number };
@@ -39,7 +40,15 @@ export type QuoteLine = {
   logo: LogoFileInfo | null;
 };
 
-export type Quote = { lines: QuoteLine[]; subtotalCents: number; shippingCents: number; totalCents: number };
+export type Quote = {
+  lines: QuoteLine[];
+  subtotalCents: number;
+  shippingCents: number;
+  /** 0 without a discount code (see discount.ts). */
+  discountCents: number;
+  totalCents: number;
+  discount: AppliedDiscount | null;
+};
 
 export type QuoteError =
   | { code: "EMPTY_CART" }
@@ -136,5 +145,5 @@ export function quoteOrder(
   }
 
   const subtotalCents = out.reduce((sum, l) => sum + l.lineTotalCents, 0);
-  return { ok: true, quote: { lines: out, subtotalCents, shippingCents, totalCents: subtotalCents + shippingCents } };
+  return { ok: true, quote: { lines: out, subtotalCents, shippingCents, discountCents: 0, totalCents: subtotalCents + shippingCents, discount: null } };
 }

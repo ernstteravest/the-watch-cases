@@ -11,6 +11,7 @@ import type { Dictionary } from "@/i18n/dictionaries/nl";
 import { getLogo, type CartLine } from "@/lib/cart/cart";
 import { useCart } from "@/lib/cart/use-cart";
 import { formatPrice } from "@/lib/format";
+import type { DiscountError } from "@/lib/orders/discount";
 import { SHIPPING_COUNTRIES, type CheckoutForm as FormValues } from "@/lib/orders/checkout-schema";
 import { describeDesign } from "@/components/configurator/describe";
 import { Button } from "@/components/ui/button";
@@ -101,6 +102,15 @@ export function CheckoutForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [stage, setStage] = useState<"idle" | "working" | "uploading" | "redirecting">("idle");
   const [summary, setSummary] = useState<QuoteSummary | null>(null);
+  // Discount code: `code` is the one sent with every quote and with the order.
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [codeInput, setCodeInput] = useState("");
+  const [code, setCode] = useState<string | null>(null);
+  const [discountError, setDiscountError] = useState<string | null>(null);
+  const [checkingCode, setCheckingCode] = useState(false);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const discountMessage = (e: DiscountError) =>
+    t.discountErrors[e.code].replace("{amount}", e.code === "DISCOUNT_MIN_ORDER" ? formatPrice(e.minCents, locale) : "");
   const cancelled = ready && new URLSearchParams(window.location.search).has("cancelled");
 
   // Anonymous statistics: checkout opened with something in the cart (once).
@@ -116,11 +126,23 @@ export function CheckoutForm({
   useEffect(() => {
     if (!ready || serverLines.length === 0) return;
     let alive = true;
-    quoteCheckout(serverLines, shipping.country).then((r) => alive && setSummary(r));
+    quoteCheckout(serverLines, shipping.country, code ?? undefined)
+      .then((r) => {
+        if (!alive) return;
+        setSummary(r);
+        if (code && r.ok && r.discountError) {
+          // Not usable (any more): show why and continue without it.
+          setDiscountError(discountMessage(r.discountError));
+          setCode(null);
+          requestAnimationFrame(() => codeRef.current?.focus());
+        }
+      })
+      .finally(() => alive && setCheckingCode(false));
     return () => {
       alive = false;
     };
-  }, [ready, serverLines, shipping.country]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- discountMessage only formats text
+  }, [ready, serverLines, shipping.country, code]);
 
   if (!ready || !catalog || !labels) return <div className="min-h-[40vh]" aria-busy="true" />;
   if (lines.length === 0) {
@@ -152,6 +174,13 @@ export function CheckoutForm({
         return;
       case "quote_error":
         setNotice((t.notices as Record<string, string>)[result.error.code] ?? t.notices.UNAVAILABLE);
+        setStage("idle");
+        return;
+      case "discount_error":
+        setDiscountOpen(true);
+        setDiscountError(discountMessage(result.error));
+        setNotice(discountMessage(result.error));
+        setCode(null);
         setStage("idle");
         return;
       case "payments_unavailable":
@@ -191,6 +220,15 @@ export function CheckoutForm({
     }
   };
 
+  const applyCode = () => {
+    const typed = codeInput.trim();
+    if (!typed || checkingCode) return;
+    setDiscountError(null);
+    setCheckingCode(true);
+    if (typed.replace(/\s+/g, "").toUpperCase() === code) setCheckingCode(false);
+    else setCode(typed);
+  };
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
@@ -210,7 +248,7 @@ export function CheckoutForm({
       acceptTerms: acceptTerms as true,
     };
     try {
-      await handleResult(await placeOrder(form, serverLines, lines.map((l) => l.designUrl)));
+      await handleResult(await placeOrder(form, serverLines, lines.map((l) => l.designUrl), code ?? undefined));
     } catch {
       setNotice(t.notices.error);
       setStage("idle");
@@ -351,6 +389,84 @@ export function CheckoutForm({
             </li>
           ))}
         </ul>
+        <div className="border-b border-line-strong pb-4">
+          {totals?.discount ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[15px]" role="status">
+              <span>
+                {t.discountApplied.split("{code}")[0]}
+                <strong>{totals.discount.code}</strong>
+                {t.discountApplied.split("{code}")[1]}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCode(null);
+                  setCodeInput("");
+                  setDiscountError(null);
+                }}
+                className="cursor-pointer font-semibold text-accent underline underline-offset-4"
+              >
+                {t.discountRemove}
+              </button>
+            </div>
+          ) : !discountOpen ? (
+            <button
+              type="button"
+              onClick={() => {
+                setDiscountOpen(true);
+                requestAnimationFrame(() => codeRef.current?.focus());
+              }}
+              className="cursor-pointer text-[15px] font-semibold text-accent underline underline-offset-4"
+            >
+              {t.discountAdd}
+            </button>
+          ) : (
+            <div>
+              <label htmlFor={`${uid}-discount`} className="mb-1.5 block text-[15px] font-semibold">
+                {t.discountLabel}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  ref={codeRef}
+                  id={`${uid}-discount`}
+                  value={codeInput}
+                  maxLength={40}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  onChange={(e) => {
+                    setCodeInput(e.target.value);
+                    setDiscountError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    // Enter applies the code; it must not place the order.
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyCode();
+                    }
+                  }}
+                  aria-invalid={discountError ? true : undefined}
+                  aria-describedby={discountError ? `${uid}-discount-error` : undefined}
+                  className={cn(inputClass, "min-w-0 flex-1 uppercase", discountError && "border-accent")}
+                />
+                <button
+                  type="button"
+                  onClick={applyCode}
+                  disabled={checkingCode || !codeInput.trim()}
+                  className="min-h-12 shrink-0 cursor-pointer rounded-pill border border-ink px-5 text-[15px] font-semibold disabled:cursor-default disabled:opacity-50"
+                >
+                  {checkingCode ? t.working : t.discountApply}
+                </button>
+              </div>
+              {discountError && (
+                <p id={`${uid}-discount-error`} role="alert" className="mt-1.5 text-sm font-semibold text-accent">
+                  {discountError}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
         <dl className="flex flex-col gap-2 text-[15px]">
           <div className="flex justify-between">
             <dt>
@@ -358,6 +474,20 @@ export function CheckoutForm({
             </dt>
             <dd className="tabular-nums">{totals ? (totals.shippingCents === 0 ? t.free : formatPrice(totals.shippingCents, locale)) : "–"}</dd>
           </div>
+          {totals?.discount && totals.discountCents > 0 && (
+            <div className="flex justify-between">
+              <dt>
+                {t.discount} (
+                {totals.discount.kind === "percent"
+                  ? `${totals.discount.value}%`
+                  : totals.discount.kind === "free_shipping"
+                    ? t.discountFreeShipping
+                    : totals.discount.code}
+                )
+              </dt>
+              <dd className="tabular-nums">− {formatPrice(totals.discountCents, locale)}</dd>
+            </div>
+          )}
           <div className="flex justify-between text-lg font-bold">
             <dt>{t.total}</dt>
             <dd className="tabular-nums">{formatPrice(totals ? totals.totalCents : null, locale)}</dd>

@@ -52,6 +52,10 @@ export const auditLabels: Record<string, string> = {
   "privacy.request_updated": "Privacyverzoek bijgewerkt",
   "settings.updated": "Instellingen gewijzigd",
   "export.downloaded": "Export gedownload",
+  "discount.created": "Kortingscode aangemaakt",
+  "discount.updated": "Kortingscode gewijzigd",
+  "discount.paused": "Kortingscode gepauzeerd",
+  "discount.activated": "Kortingscode geactiveerd",
 };
 
 /** Security events that deserve attention in the log. */
@@ -112,6 +116,7 @@ export function describeDetails(details: unknown, roleNames: Record<string, stri
   if (typeof d.invoice === "string" && d.invoice) parts.push(d.invoice);
   if (typeof d.setting === "string") parts.push(d.setting);
   if (typeof d.export === "string") parts.push(`${d.export}${typeof d.period === "string" ? `, ${d.period}` : ""}`);
+  if (typeof d.code === "string") parts.push(`${d.code}${typeof d.discount === "string" ? ` (${d.discount})` : ""}`);
   if (typeof d.request === "string") parts.push(requestLabels[d.request] ?? d.request);
   if (typeof d.status === "string" && d.status in requestStatusLabels) parts.push(requestStatusLabels[d.status]);
   if (typeof d.text === "string") parts.push(typeof d.locale === "string" ? `${d.text} (${d.locale})` : d.text);

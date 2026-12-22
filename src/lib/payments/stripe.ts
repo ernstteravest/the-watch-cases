@@ -16,6 +16,8 @@ export type CheckoutInput = {
   email: string;
   lines: { name: string; quantity: number; unitAmountCents: number }[];
   shipping: { label: string; amountCents: number } | null;
+  /** Discount code on the order: shown in Stripe as a one-off coupon for exactly this amount. */
+  discount: { name: string; amountCents: number } | null;
   successUrl: string;
   cancelUrl: string;
 };
@@ -44,7 +46,7 @@ export function toStripeForm(data: Record<string, unknown>, prefix = ""): URLSea
   return params;
 }
 
-export function checkoutSessionForm(input: CheckoutInput): URLSearchParams {
+export function checkoutSessionForm(input: CheckoutInput, couponId?: string): URLSearchParams {
   const item = (name: string, quantity: number, amount: number) => ({
     quantity,
     price_data: { currency: "eur", unit_amount: amount, product_data: { name } },
@@ -62,12 +64,30 @@ export function checkoutSessionForm(input: CheckoutInput): URLSearchParams {
       ...input.lines.map((l) => item(l.name, l.quantity, l.unitAmountCents)),
       ...(input.shipping && input.shipping.amountCents > 0 ? [item(input.shipping.label, 1, input.shipping.amountCents)] : []),
     ],
+    ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
+  });
+}
+
+/** A coupon that can be used once, for exactly the discount of this order. */
+export function couponForm(input: CheckoutInput): URLSearchParams {
+  return toStripeForm({
+    amount_off: input.discount!.amountCents,
+    currency: "eur",
+    duration: "once",
+    max_redemptions: 1,
+    name: input.discount!.name.slice(0, 40),
+    metadata: { order_id: input.orderId, order_number: input.orderNumber },
   });
 }
 
 export async function createStripeCheckout(input: CheckoutInput): Promise<{ reference: string; redirectUrl: string }> {
   const status = stripeStatus();
   if (!status.available) throw new Error(`Payments unavailable: ${status.reason}`);
+  let couponId: string | undefined;
+  if (input.discount && input.discount.amountCents > 0) {
+    const coupon = await stripeRequest<{ id: string }>("POST", "coupons", couponForm(input), `coupon-${input.orderId}`);
+    couponId = coupon.id;
+  }
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: {
@@ -75,7 +95,7 @@ export async function createStripeCheckout(input: CheckoutInput): Promise<{ refe
       "Content-Type": "application/x-www-form-urlencoded",
       "Idempotency-Key": `checkout-${input.orderId}`,
     },
-    body: checkoutSessionForm(input),
+    body: checkoutSessionForm(input, couponId),
   });
   const body = (await res.json()) as { id?: string; url?: string; error?: { message?: string } };
   if (!res.ok || !body.id || !body.url) throw new Error(`Stripe: ${body.error?.message ?? res.status}`);

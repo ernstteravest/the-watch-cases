@@ -5,8 +5,11 @@ import { getCatalog, type Configuration } from "@/configurator/catalog";
 import { site } from "@/config/site";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { href } from "@/i18n/routes";
+import { checkAttempt } from "@/lib/admin/rate-limit";
+import { clientIp, privateHash } from "@/lib/admin/request-info";
 import { checkoutSchema, fieldErrors, type CheckoutForm } from "@/lib/orders/checkout-schema";
-import { quoteOrder, type CartLineInput, type QuoteError } from "@/lib/orders/quote";
+import { applyDiscount, errorFromDatabase, normalizeCode, type DiscountError } from "@/lib/orders/discount";
+import { quoteOrder, type CartLineInput, type Quote, type QuoteError } from "@/lib/orders/quote";
 import {
   attachPaymentReference,
   createPendingOrder,
@@ -25,8 +28,19 @@ import { createAdminClient, type Db } from "@/lib/supabase/server";
 const LOGO_BUCKET = "order-logos";
 const MAX_LINES = 10;
 
+export type DiscountSummary = { code: string; kind: "percent" | "amount" | "free_shipping"; value: number };
+
 export type QuoteSummary =
-  | { ok: true; subtotalCents: number; shippingCents: number; totalCents: number }
+  | {
+      ok: true;
+      subtotalCents: number;
+      shippingCents: number;
+      discountCents: number;
+      totalCents: number;
+      discount: DiscountSummary | null;
+      /** The code could not be used; the totals are without it. */
+      discountError: DiscountError | null;
+    }
   | { ok: false; error: QuoteError | { code: "UNAVAILABLE" } };
 
 async function shippingCosts(db: Db): Promise<Record<string, number | null>> {
@@ -54,13 +68,43 @@ async function quote(lines: unknown, country: string) {
   return { db, result: quoteOrder(getCatalog(), prices, sanitizeLines(lines), { country, costs }, isProductEnabled) };
 }
 
+/**
+ * Applies a discount code to a quote. The database says whether the code can
+ * be used (and checks again when the order is saved). Attempts are limited
+ * per visitor, so codes can't be guessed by trying many.
+ */
+async function withDiscount(db: Db, quote: Quote, rawCode: unknown, email: string | null): Promise<{ quote: Quote; error: DiscountError | null }> {
+  if (rawCode === undefined || rawCode === null || rawCode === "") return { quote, error: null };
+  const code = normalizeCode(rawCode);
+  if (!code) return { quote, error: { code: "DISCOUNT_INVALID" } };
+  const attempt = await checkAttempt(`discount:ip:${privateHash(await clientIp())}`, 30, 10 * 60);
+  if (attempt !== "allowed") return { quote, error: { code: "DISCOUNT_LIMITED" } };
+  const { data, error } = await db.rpc("check_discount", {
+    p_code: code,
+    p_email: email,
+    p_subtotal: quote.subtotalCents,
+    p_shipping: quote.shippingCents,
+  });
+  if (error || !data) throw new Error(`Could not check discount code: ${error?.message ?? "no answer"}`);
+  const applied = applyDiscount(quote, data);
+  return applied.ok ? { quote: applied.quote, error: null } : { quote, error: applied.error };
+}
+
 /** Totals for the order summary while the visitor fills in the form. */
-export async function quoteCheckout(lines: unknown, country: string): Promise<QuoteSummary> {
+export async function quoteCheckout(lines: unknown, country: string, code?: unknown): Promise<QuoteSummary> {
   try {
-    const { result } = await quote(lines, country);
-    if (!result.ok) return result;
-    const { subtotalCents, shippingCents, totalCents } = result.quote;
-    return { ok: true, subtotalCents, shippingCents, totalCents };
+    const { db, result } = await quote(lines, country);
+    if (!result.ok || !db) return result.ok ? { ok: false, error: { code: "UNAVAILABLE" } } : result;
+    const { quote: q, error } = await withDiscount(db, result.quote, code, null);
+    return {
+      ok: true,
+      subtotalCents: q.subtotalCents,
+      shippingCents: q.shippingCents,
+      discountCents: q.discountCents,
+      totalCents: q.totalCents,
+      discount: q.discount ? { code: q.discount.code, kind: q.discount.kind, value: q.discount.value } : null,
+      discountError: error,
+    };
   } catch (e) {
     console.error("[checkout] quote failed:", e);
     return { ok: false, error: { code: "UNAVAILABLE" } };
@@ -70,12 +114,13 @@ export async function quoteCheckout(lines: unknown, country: string): Promise<Qu
 export type PlaceOrderResult =
   | { status: "invalid"; fields: Record<string, string> }
   | { status: "quote_error"; error: QuoteError | { code: "UNAVAILABLE" } }
+  | { status: "discount_error"; error: DiscountError }
   | { status: "payments_unavailable" }
   | { status: "upload_logos"; orderId: string; uploads: { line: number; original: string; preview: string }[] }
   | { status: "redirect"; url: string }
   | { status: "error" };
 
-export async function placeOrder(form: CheckoutForm, lines: unknown, designUrls: string[]): Promise<PlaceOrderResult> {
+export async function placeOrder(form: CheckoutForm, lines: unknown, designUrls: string[], code?: unknown): Promise<PlaceOrderResult> {
   const parsed = checkoutSchema.safeParse(form);
   if (!parsed.success) return { status: "invalid", fields: fieldErrors(parsed.error) };
   const f = parsed.data;
@@ -85,6 +130,9 @@ export async function placeOrder(form: CheckoutForm, lines: unknown, designUrls:
     if (!result.ok) return { status: "quote_error", error: result.error };
     if (!db) return { status: "quote_error", error: { code: "UNAVAILABLE" } };
     if (!stripeStatus().available) return { status: "payments_unavailable" };
+    // Checked again with the e-mail address (once-per-customer codes).
+    const discounted = await withDiscount(db, result.quote, code, f.email);
+    if (discounted.error) return { status: "discount_error", error: discounted.error };
 
     const billing = f.billingSameAsShipping ? f.shipping : f.billing!;
     const order = await createPendingOrder(db, {
@@ -92,7 +140,7 @@ export async function placeOrder(form: CheckoutForm, lines: unknown, designUrls:
       locale: f.locale,
       shippingAddress: f.shipping,
       billingAddress: { ...billing, company: f.company, vatNumber: f.vatNumber },
-      quote: result.quote,
+      quote: discounted.quote,
       designUrls: Array.isArray(designUrls) ? designUrls.map((u) => String(u).slice(0, 2000)) : [],
     });
 
@@ -111,6 +159,9 @@ export async function placeOrder(form: CheckoutForm, lines: unknown, designUrls:
     }
     return await startPayment(order.id);
   } catch (e) {
+    // The database refuses a code that was used up in the meantime.
+    const discountError = errorFromDatabase(e instanceof Error ? e.message : "");
+    if (discountError) return { status: "discount_error", error: discountError };
     console.error("[checkout] placing the order failed:", e);
     return { status: "error" };
   }
@@ -145,6 +196,7 @@ export async function startPayment(orderId: string): Promise<PlaceOrderResult> {
       email: order.customers.email,
       lines: order.order_items.map((i) => ({ name: i.product_name, quantity: i.quantity, unitAmountCents: i.unit_price_cents })),
       shipping: { label: t.cart.shipping, amountCents: order.shipping_cents },
+      discount: order.discount_cents > 0 ? { name: `${t.checkout.discount} ${order.discount_code ?? ""}`.trim(), amountCents: order.discount_cents } : null,
       successUrl: `${base}${href("checkoutThanks", order.locale)}?order=${encodeURIComponent(order.order_number)}`,
       cancelUrl: `${base}${href("checkout", order.locale)}?cancelled=1`,
     });

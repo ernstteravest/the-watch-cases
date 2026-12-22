@@ -211,6 +211,21 @@ bedrijfsgegevens worden bij het maken op de factuur vastgelegd; later wijzigen v
 **Export** (Export in het menu): CSV-bestanden per maand, kwartaal, jaar of eigen periode, voor facturen en
 creditnota's (met btw), betalingen, bestellingen en klanten. Elke download staat in het logboek.
 
+## 11. Kortingscodes (stap 13)
+
+Voer eerst `supabase/migrations/20261227100000_discount_codes.sql` uit in de SQL Editor.
+
+Ga naar **Kortingscodes** (eigenaar en manager). Een code geeft een percentage of vast bedrag korting op de producten,
+of gratis verzending. Optioneel: begin- en einddatum, maximaal aantal keer, één keer per klant (herkend aan het
+e-mailadres) en een minimaal bestelbedrag. Klanten vullen de code in bij het afrekenen; één code per bestelling.
+
+- Een code telt als gebruikt zodra de bestelling betaald is. Een onbetaalde bestelling houdt haar plek 1 uur vast.
+- De database controleert elke bestelling met een code opnieuw, ook het bedrag. Een code kan dus niet vaker worden
+  gebruikt dan ingesteld, ook niet als twee klanten tegelijk afrekenen.
+- **Pauzeren** zet een code direct uit. Code, soort en hoogte liggen vast; wilt u die anders, maak dan een nieuwe code.
+- De korting staat op de betaalpagina (Stripe), in de bevestigingsmail, op de factuur en in de export van bestellingen.
+- Een bestelling kan niet onder € 0,50 uitkomen (het minimum van Stripe); zo'n code wordt bij het afrekenen geweigerd.
+
 ## Hoe de beveiliging werkt
 
 - Inloggen met e-mail en wachtwoord, daarna **altijd** een code uit de authenticator-app.

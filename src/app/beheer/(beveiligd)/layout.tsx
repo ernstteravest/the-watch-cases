@@ -10,6 +10,7 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/beheer
     { href: "/beheer", label: "Overzicht" },
     ...(can(admin, "orders.read") ? [{ href: "/beheer/bestellingen", label: "Bestellingen" }] : []),
     ...(can(admin, "customers.read") ? [{ href: "/beheer/klanten", label: "Klanten" }] : []),
+    ...(can(admin, "discounts.manage") ? [{ href: "/beheer/kortingscodes", label: "Kortingscodes" }] : []),
     ...(can(admin, "products.manage") ? [{ href: "/beheer/prijzen", label: "Prijzen" }] : []),
     ...(can(admin, "content.edit") ? [{ href: "/beheer/teksten", label: "Teksten" }] : []),
     ...(can(admin, "content.edit") ? [{ href: "/beheer/foto-en-film", label: "Foto's en film" }] : []),

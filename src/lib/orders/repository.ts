@@ -94,6 +94,8 @@ export async function createPendingOrder(
       locale: order.locale,
       subtotal_cents: quote.subtotalCents,
       shipping_cents: quote.shippingCents,
+      discount_cents: quote.discountCents,
+      discount_code_id: quote.discount?.id ?? null,
       total_cents: quote.totalCents,
       shipping_country: order.shippingAddress.country,
       shipping_address: order.shippingAddress as unknown as Json,
@@ -199,7 +201,7 @@ export async function getOrderForConfirmation(db: Db, paymentReference: string) 
   const { data, error } = await db
     .from("orders")
     .select(
-      "id, order_number, locale, shipping_cents, total_cents, requires_logo_review, customers(email, first_name), order_items(product_name, quantity, line_total_cents, configuration)",
+      "id, order_number, locale, shipping_cents, discount_cents, discount_code, total_cents, requires_logo_review, customers(email, first_name), order_items(product_name, quantity, line_total_cents, configuration)",
     )
     .eq("payment_reference", paymentReference)
     .maybeSingle();
@@ -209,6 +211,8 @@ export async function getOrderForConfirmation(db: Db, paymentReference: string) 
     order_number: string;
     locale: Locale;
     shipping_cents: number;
+    discount_cents: number;
+    discount_code: string | null;
     total_cents: number;
     requires_logo_review: boolean;
     customers: { email: string; first_name: string | null } | null;
@@ -220,7 +224,7 @@ export async function getOrderForConfirmation(db: Db, paymentReference: string) 
 export async function getPendingOrderForPayment(db: Db, orderId: string) {
   const { data, error } = await db
     .from("orders")
-    .select("id, order_number, locale, status, shipping_cents, customers(email), order_items(product_name, quantity, unit_price_cents, logo_original_path, logo_preview_path)")
+    .select("id, order_number, locale, status, shipping_cents, discount_cents, discount_code, customers(email), order_items(product_name, quantity, unit_price_cents, logo_original_path, logo_preview_path)")
     .eq("id", orderId)
     .maybeSingle();
   if (error) throw new Error(`Could not load order: ${error.message}`);
@@ -230,6 +234,8 @@ export async function getPendingOrderForPayment(db: Db, orderId: string) {
     locale: Locale;
     status: OrderStatus;
     shipping_cents: number;
+    discount_cents: number;
+    discount_code: string | null;
     customers: { email: string } | null;
     order_items: {
       product_name: string;

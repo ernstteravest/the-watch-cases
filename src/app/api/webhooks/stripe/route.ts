@@ -100,6 +100,7 @@ async function sendConfirmation(sessionId: string) {
       orderNumber: order.order_number,
       lines,
       shippingCents: order.shipping_cents,
+      discount: order.discount_cents > 0 ? { code: order.discount_code ?? "", cents: order.discount_cents } : null,
       totalCents: order.total_cents,
       requiresLogoReview: order.requires_logo_review,
     }),
