@@ -15,6 +15,7 @@
 | `migrations/20261225100000_media_video.sql` | **Phase 2, step 11:** films (MP4, up to 50 MB) in the media library; photo and film slots. Safe to run more than once. |
 | `migrations/20261226100000_customers_invoices.sql` | **Phase 2, step 12:** invoices and credit notes (gapless numbers, cannot be changed), GDPR anonymising of customers. Safe to run more than once. |
 | `migrations/20261227100000_discount_codes.sql` | **Phase 2, step 13:** discount codes (percentage, amount, free shipping) with limits, checked again by the database for every order. Safe to run more than once. |
+| `migrations/20261228100000_cofounder_role.sql` | Roles: manager, editor and support merged into **Mede-oprichter** (everything except administrators, business settings, deleting customer data and the audit log); existing accounts move over. Safe to run more than once. |
 | `seed.sql` | The two models (prices empty until decided). Safe to run more than once. |
 | `tests/schema.test.sql` | Checks for the shop rules, for a **test** database |
 | `tests/admin.test.sql` | Checks for the Phase 2 rules (roles, MFA, content, audit log), for a **test** database |
@@ -49,6 +50,7 @@ Not sure which ones already ran? Check in **Table Editor**:
 | function `check_content_media` (Database → Functions; or simply: run it again, it is safe) | `20261225100000_media_video.sql` |
 | table `invoices` (Table Editor) | `20261226100000_customers_invoices.sql` |
 | table `discount_codes` (Table Editor) | `20261227100000_discount_codes.sql` |
+| role `cofounder` in table `roles` | `20261228100000_cofounder_role.sql` |
 
 Never run anything in `tests/` on the real database: it creates test data and,
 for the stub, fake Supabase objects.

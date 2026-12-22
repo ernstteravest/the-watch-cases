@@ -114,7 +114,7 @@ export type NewsletterSubscriberRow = {
   created_at: string;
 };
 
-export type RoleId = "owner" | "manager" | "editor" | "support";
+export type RoleId = "owner" | "cofounder";
 
 export type Permission =
   | "dashboard.view"
