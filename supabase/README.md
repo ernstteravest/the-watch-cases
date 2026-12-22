@@ -16,6 +16,7 @@
 | `migrations/20261226100000_customers_invoices.sql` | **Phase 2, step 12:** invoices and credit notes (gapless numbers, cannot be changed), GDPR anonymising of customers. Safe to run more than once. |
 | `migrations/20261227100000_discount_codes.sql` | **Phase 2, step 13:** discount codes (percentage, amount, free shipping) with limits, checked again by the database for every order. Safe to run more than once. |
 | `migrations/20261228100000_cofounder_role.sql` | Roles: manager, editor and support merged into **Mede-oprichter** (everything except administrators, business settings, deleting customer data and the audit log); existing accounts move over. Safe to run more than once. |
+| `migrations/20261229100000_configurator_colors.sql` | **Phase 2, step 14:** configurator colours (outside/inside, names, shades, defaults), starting with today's colours. Safe to run more than once. |
 | `seed.sql` | The two models (prices empty until decided). Safe to run more than once. |
 | `tests/schema.test.sql` | Checks for the shop rules, for a **test** database |
 | `tests/admin.test.sql` | Checks for the Phase 2 rules (roles, MFA, content, audit log), for a **test** database |
@@ -26,6 +27,7 @@
 | `tests/media.test.sql` | Checks for photos and films (file limits, slots, publishing), for a **test** database |
 | `tests/invoices.test.sql` | Checks for invoices, credit notes and anonymising, for a **test** database |
 | `tests/discounts.test.sql` | Checks for discount codes (rights, limits, amounts, holding a use for 1 hour), for a **test** database |
+| `tests/colors.test.sql` | Checks for configurator colours (rights, defaults, always a colour on both sides), for a **test** database |
 | `tests/local-supabase-stub.sql` | Stand-in for Supabase on a plain local PostgreSQL, for the tests only |
 
 ## Apply to your Supabase project
@@ -51,6 +53,7 @@ Not sure which ones already ran? Check in **Table Editor**:
 | table `invoices` (Table Editor) | `20261226100000_customers_invoices.sql` |
 | table `discount_codes` (Table Editor) | `20261227100000_discount_codes.sql` |
 | role `cofounder` in table `roles` | `20261228100000_cofounder_role.sql` |
+| table `configurator_colors` (Table Editor) | `20261229100000_configurator_colors.sql` |
 
 Never run anything in `tests/` on the real database: it creates test data and,
 for the stub, fake Supabase objects.
@@ -111,6 +114,7 @@ psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/content.test.sql
 psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/media.test.sql
 psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/invoices.test.sql
 psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/discounts.test.sql
+psql -d twc_test -v ON_ERROR_STOP=1 -f supabase/tests/colors.test.sql
 ```
 
 All test files end with "ALL … TESTS PASSED". With Docker you can use

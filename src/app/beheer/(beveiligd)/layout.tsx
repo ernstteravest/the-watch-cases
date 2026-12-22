@@ -12,6 +12,7 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/beheer
     ...(can(admin, "customers.read") ? [{ href: "/beheer/klanten", label: "Klanten" }] : []),
     ...(can(admin, "discounts.manage") ? [{ href: "/beheer/kortingscodes", label: "Kortingscodes" }] : []),
     ...(can(admin, "products.manage") ? [{ href: "/beheer/prijzen", label: "Prijzen" }] : []),
+    ...(can(admin, "products.manage") ? [{ href: "/beheer/kleuren", label: "Kleuren" }] : []),
     ...(can(admin, "content.edit") ? [{ href: "/beheer/teksten", label: "Teksten" }] : []),
     ...(can(admin, "content.edit") ? [{ href: "/beheer/foto-en-film", label: "Foto's en film" }] : []),
     ...(can(admin, "orders.read") || can(admin, "customers.export") ? [{ href: "/beheer/export", label: "Export" }] : []),

@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { href } from "@/i18n/routes";
 import { pageMetadata } from "@/lib/page-metadata";
 import { ConfiguratorLoader } from "@/components/configurator/configurator-loader";
+import { getColorSettings } from "@/lib/catalog/colors";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/design">): Promise<Metadata> {
   const { lang } = await params;
@@ -38,6 +39,7 @@ export default async function DesignPage({ params }: PageProps<"/[lang]/design">
         <p className="container-page py-section text-body">{t.configurator.webglHelp}</p>
       </noscript>
       <ConfiguratorLoader
+        colors={await getColorSettings()}
         locale={lang}
         t={t.configurator}
         modelMeta={modelMeta}

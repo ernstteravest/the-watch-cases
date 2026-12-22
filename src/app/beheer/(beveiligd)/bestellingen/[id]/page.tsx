@@ -4,7 +4,7 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
-import { getCatalog } from "@/configurator/catalog";
+import { getLiveCatalog } from "@/lib/catalog/colors";
 import { createLabels } from "@/configurator/labels";
 import { can, requireAdmin } from "@/lib/admin/auth";
 import { auditLabel, describeDetails, formatDateTime } from "@/lib/admin/audit-labels";
@@ -88,8 +88,8 @@ function AddressBlock({ address }: { address: Address | null }) {
   );
 }
 
-function Items({ order }: { order: OrderDetail }) {
-  const labels = createLabels(getCatalog(), "nl");
+async function Items({ order }: { order: OrderDetail }) {
+  const labels = createLabels(await getLiveCatalog(), "nl");
   return (
     <ul className="flex flex-col divide-y divide-line">
       {order.items.map((item, i) => {

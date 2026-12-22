@@ -4,7 +4,7 @@ import Link from "@/components/ui/link";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { track } from "@/lib/analytics/track";
 import { placeOrder, quoteCheckout, startPayment, type PlaceOrderResult, type QuoteSummary } from "@/app/actions/checkout";
-import { catalogResult } from "@/configurator/catalog";
+import { catalogWithColors, type ColorSetting } from "@/configurator/catalog/color-settings";
 import { createLabels } from "@/configurator/labels";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/nl";
@@ -68,6 +68,7 @@ export function CheckoutForm({
   prices,
   links,
   extraLabels,
+  colors,
 }: {
   locale: Locale;
   t: T;
@@ -76,6 +77,8 @@ export function CheckoutForm({
   links: { terms: string; cart: string };
   /** From the cart texts: "Verzending" and "Winkelmand". */
   extraLabels: { shipping: string; cart: string };
+  /** Colours from /beheer/kleuren (null: the built-in colours). */
+  colors: ColorSetting[] | null;
 }) {
   const uid = useId();
   const lines = useCart();
@@ -84,6 +87,7 @@ export function CheckoutForm({
     () => true,
     () => false,
   );
+  const catalogResult = useMemo(() => catalogWithColors(colors), [colors]);
   const catalog = catalogResult.ok ? catalogResult.value : null;
   const labels = useMemo(() => (catalog ? createLabels(catalog, locale) : null), [catalog, locale]);
 

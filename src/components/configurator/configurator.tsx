@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  catalogResult,
   defaultRenderProps,
   effectiveMaxLength,
   findProduct,
@@ -14,6 +13,8 @@ import {
   type RenderProps,
 } from "@/configurator/catalog";
 import { isProductEnabled } from "@/catalog/availability";
+import { setActiveCatalog } from "@/configurator/catalog/active";
+import { catalogWithColors, type ColorSetting } from "@/configurator/catalog/color-settings";
 import { decodeDesign, encodeDesign } from "@/configurator/design-link";
 import { isEngravingPlacement } from "@/configurator/geometry/layout";
 import { createLabels } from "@/configurator/labels";
@@ -39,10 +40,13 @@ type Props = {
   cart: { texts: Dictionary["cart"]; href: string };
   /** Per model id: translated capacity and price lines. */
   modelMeta: Record<string, { capacity: string; price: string }>;
+  /** Colours from /beheer/kleuren (null: the built-in colours). */
+  colors: ColorSetting[] | null;
 };
 
 /** Entry point: shows a clear message if config/options.ts is invalid. */
 export default function ConfiguratorRoot(props: Props) {
+  const catalogResult = useMemo(() => catalogWithColors(props.colors), [props.colors]);
   if (!catalogResult.ok) {
     return (
       <p role="alert" className="container-page py-section text-body">
@@ -50,6 +54,8 @@ export default function ConfiguratorRoot(props: Props) {
       </p>
     );
   }
+  // The 3D preview draws with the same colours.
+  setActiveCatalog(catalogResult.value);
   return <Configurator {...props} catalog={catalogResult.value} />;
 }
 

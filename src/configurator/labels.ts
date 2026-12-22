@@ -104,7 +104,11 @@ function dutchLogoIssue(issue: Issue): string | null {
 export function createLabels(catalog: Catalog, locale: Locale) {
   const pick = (table: Names, id: string, fallback: string) => table[id]?.[locale] ?? fallback;
 
-  const color = (id: string) => pick(colors, id, catalog.colors.find((c) => c.id === id)?.name ?? id);
+  const color = (id: string) => {
+    const c = catalog.colors.find((x) => x.id === id);
+    // Names set in /beheer/kleuren come first.
+    return c?.names?.[locale] ?? pick(colors, id, c?.name ?? id);
+  };
   const material = (id: string) => pick(materials, id, catalog.materials.find((m) => m.id === id)?.name ?? id);
   const piece = (id: string) => pick(pieces, id, catalog.pieces.find((p) => p.id === id)?.label ?? id);
   const view = (id: string) => pick(views, id, catalog.presentation.views.find((v) => v.id === id)?.label ?? id);

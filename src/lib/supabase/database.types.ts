@@ -136,6 +136,24 @@ export type Permission =
   | "audit.read"
   | "discounts.manage";
 
+export type ConfiguratorColorRow = {
+  id: string;
+  name_nl: string;
+  name_en: string;
+  hex: string;
+  stitch: string;
+  suede_hex: string | null;
+  nappa_hex: string | null;
+  exterior: boolean;
+  interior: boolean;
+  active: boolean;
+  default_exterior: boolean;
+  default_interior: boolean;
+  sort_order: number;
+  updated_at: string;
+  updated_by: string | null;
+};
+
 export type DiscountKind = "percent" | "amount" | "free_shipping";
 export type DiscountCodeRow = {
   id: string;
@@ -439,6 +457,12 @@ export type Database = {
         never
       >;
       invoices: Table<InvoiceRow, never, never>;
+      configurator_colors: Table<
+        ConfiguratorColorRow,
+        Pick<ConfiguratorColorRow, "id" | "name_nl" | "name_en" | "hex" | "stitch"> &
+          Partial<Pick<ConfiguratorColorRow, "suede_hex" | "nappa_hex" | "exterior" | "interior" | "active" | "sort_order">>,
+        Partial<Pick<ConfiguratorColorRow, "name_nl" | "name_en" | "hex" | "stitch" | "suede_hex" | "nappa_hex" | "exterior" | "interior" | "active" | "sort_order">>
+      >;
       discount_codes: Table<
         DiscountCodeRow,
         Pick<DiscountCodeRow, "code" | "kind" | "value" | "created_by"> &
@@ -467,6 +491,7 @@ export type Database = {
       issue_invoice: { Args: { p_order: string }; Returns: string };
       issue_credit_note: { Args: { p_invoice: string; p_amount_cents: number; p_reason: string }; Returns: string };
       anonymize_customer: { Args: { p_customer: string }; Returns: string[] };
+      set_default_color: { Args: { p_color: string; p_side: "exterior" | "interior" }; Returns: null };
       check_discount: { Args: { p_code: string; p_email: string | null; p_subtotal: number; p_shipping: number }; Returns: DiscountCheck };
       discount_code_stats: {
         Args: Record<string, never>;

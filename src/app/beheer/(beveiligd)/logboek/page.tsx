@@ -91,6 +91,11 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/beheer/
                         Bestelling →
                       </NextLink>
                     )}
+                    {e.entity === "color" && (
+                      <NextLink href="/beheer/kleuren" prefetch={false} className="ml-2 font-semibold text-accent hover:underline">
+                        Kleuren →
+                      </NextLink>
+                    )}
                     {e.entity === "discount_code" && (
                       <NextLink href="/beheer/kortingscodes" prefetch={false} className="ml-2 font-semibold text-accent hover:underline">
                         Kortingscodes →

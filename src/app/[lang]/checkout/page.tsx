@@ -6,6 +6,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { href } from "@/i18n/routes";
 import { pageMetadata } from "@/lib/page-metadata";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
+import { getColorSettings } from "@/lib/catalog/colors";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/checkout">): Promise<Metadata> {
   const { lang } = await params;
@@ -24,6 +25,7 @@ export default async function CheckoutPage({ params }: PageProps<"/[lang]/checko
     <div className="container-page py-section">
       <h1 className="mb-10 text-h1 font-bold text-accent">{t.checkout.title}</h1>
       <CheckoutForm
+        colors={await getColorSettings()}
         locale={lang}
         t={t.checkout}
         summaryTexts={t.configurator}
