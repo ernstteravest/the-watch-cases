@@ -56,6 +56,9 @@ export const auditLabels: Record<string, string> = {
   "discount.updated": "Kortingscode gewijzigd",
   "discount.paused": "Kortingscode gepauzeerd",
   "discount.activated": "Kortingscode geactiveerd",
+  "notifications.settings": "Instellingen meldingen gewijzigd",
+  "notifications.test": "Testmelding verstuurd",
+  "notifications.weekly": "Weekoverzicht handmatig verstuurd",
   "color.created": "Kleur toegevoegd",
   "color.updated": "Kleur gewijzigd",
   "color.default": "Standaardkleur gewijzigd",
@@ -119,6 +122,11 @@ export function describeDetails(details: unknown, roleNames: Record<string, stri
   if (typeof d.invoice === "string" && d.invoice) parts.push(d.invoice);
   if (typeof d.setting === "string") parts.push(d.setting);
   if (typeof d.export === "string") parts.push(`${d.export}${typeof d.period === "string" ? `, ${d.period}` : ""}`);
+  if (typeof d.recipient === "string") parts.push(`naar ${d.recipient}`);
+  if (Array.isArray(d.off) && d.off.length) parts.push(`${d.off.length} uit`);
+  if (d.result === "sent") parts.push("verstuurd");
+  if (d.result === "skipped") parts.push("niet gemaild (e-mail niet ingesteld)");
+  if (d.result === "failed") parts.push("mislukt");
   if (typeof d.color === "string") parts.push(`${d.color}${d.active === false ? " (uit)" : ""}`);
   if (typeof d.side === "string") parts.push(d.side);
   if (typeof d.code === "string") parts.push(`${d.code}${typeof d.discount === "string" ? ` (${d.discount})` : ""}`);

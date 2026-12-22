@@ -15,6 +15,7 @@ import {
   staffCanStep,
   statusAfterFullRefund,
 } from "@/lib/orders/admin-rules";
+import { notifyProblem } from "@/lib/notifications/notify";
 import { checkoutPaymentIntent, createStripeRefund, stripeStatus } from "@/lib/payments/stripe";
 import { createAdminClient, type Db } from "@/lib/supabase/server";
 import type { Carrier, Json, OrderStatus, Permission } from "@/lib/supabase/database.types";
@@ -314,6 +315,13 @@ export async function refundOrder(_prev: OrderFormState, form: FormData): Promis
     });
   } catch (e) {
     console.error("[refund] Stripe refused", e);
+    await notifyProblem({
+      kind: "refund_problem",
+      key: `refused:${orderId}`,
+      summary: `Stripe heeft een terugbetaling van ${(amountCents / 100).toFixed(2).replace(".", ",")} euro geweigerd. Er is geen geld teruggestuurd.`,
+      order: { id: orderId, number: order.order_number },
+      error: e,
+    });
     await audit(db, "order.refund_failed", orderId, { amount_cents: amountCents });
     refresh(orderId); // a fresh one-time key for the next attempt
     return { error: "Stripe heeft de terugbetaling geweigerd. Er is geen geld teruggestuurd." };
@@ -334,6 +342,14 @@ export async function refundOrder(_prev: OrderFormState, form: FormData): Promis
   );
   if (recordError) {
     console.error("[refund] Refund done at Stripe but not recorded", refund.id, recordError.message);
+    await notifyProblem({
+      kind: "refund_problem",
+      key: refund.id,
+      summary: "Stripe heeft geld teruggestuurd, maar de terugbetaling kon niet worden opgeslagen in /beheer. De bestelpagina laat hem dus niet zien.",
+      order: { id: orderId, number: order.order_number },
+      reference: refund.id,
+      error: recordError,
+    });
     return { error: `Stripe heeft het geld teruggestuurd (${refund.id}), maar dit kon niet worden opgeslagen. Noteer dit en neem contact op met de ontwikkelaar.` };
   }
 

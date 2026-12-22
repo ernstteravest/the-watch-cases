@@ -17,6 +17,8 @@ import {
   getPendingOrderForPayment,
   loadPriceList,
 } from "@/lib/orders/repository";
+import { after } from "next/server";
+import { notifyProblem } from "@/lib/notifications/notify";
 import { createStripeCheckout, stripeStatus } from "@/lib/payments/stripe";
 import { createAdminClient, type Db } from "@/lib/supabase/server";
 
@@ -108,6 +110,7 @@ export async function quoteCheckout(lines: unknown, country: string, code?: unkn
     };
   } catch (e) {
     console.error("[checkout] quote failed:", e);
+    alertCheckout("De prijs van een winkelmand kon niet worden berekend, dus de klant kon niet verder met afrekenen.", e);
     return { ok: false, error: { code: "UNAVAILABLE" } };
   }
 }
@@ -164,6 +167,7 @@ export async function placeOrder(form: CheckoutForm, lines: unknown, designUrls:
     const discountError = errorFromDatabase(e instanceof Error ? e.message : "");
     if (discountError) return { status: "discount_error", error: discountError };
     console.error("[checkout] placing the order failed:", e);
+    alertCheckout("Een bestelling kon niet worden aangemaakt bij het afrekenen.", e);
     return { status: "error" };
   }
 }
@@ -205,6 +209,12 @@ export async function startPayment(orderId: string): Promise<PlaceOrderResult> {
     return { status: "redirect", url: session.redirectUrl };
   } catch (e) {
     console.error("[checkout] starting the payment failed:", e);
+    alertCheckout("De betaling bij Stripe kon niet worden gestart.", e, String(orderId));
     return { status: "error" };
   }
+}
+
+/** E-mails the shop after the customer has their answer (at most once an hour). */
+function alertCheckout(summary: string, error: unknown, orderId?: string) {
+  after(() => notifyProblem({ kind: "checkout_failed", summary, error, order: orderId ? { id: orderId } : null }));
 }

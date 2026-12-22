@@ -18,6 +18,7 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/beheer
     ...(can(admin, "orders.read") || can(admin, "customers.export") ? [{ href: "/beheer/export", label: "Export" }] : []),
     ...(can(admin, "users.manage") ? [{ href: "/beheer/beheerders", label: "Beheerders" }] : []),
     ...(can(admin, "audit.read") ? [{ href: "/beheer/logboek", label: "Logboek" }] : []),
+    ...(can(admin, "notifications.read") ? [{ href: "/beheer/meldingen", label: "Meldingen" }] : []),
     ...(can(admin, "settings.read") ? [{ href: "/beheer/instellingen", label: "Instellingen" }] : []),
     { href: "/beheer/account", label: "Mijn account" },
   ];
