@@ -1,10 +1,24 @@
 "use client";
 
-import NextLink from "next/link";
+import NextLink, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 export type NavItem = { href: string; label: string };
+
+/** A small spinner on the menu item that was clicked, until its page is shown. */
+function Pending() {
+  const { pending } = useLinkStatus();
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "ml-2 size-3.5 flex-none rounded-full border-2 border-accent border-t-transparent motion-safe:animate-spin",
+        pending ? "inline-block" : "hidden",
+      )}
+    />
+  );
+}
 
 /** Section menu; shows only the sections the administrator may open. */
 export function BeheerNav({ items }: { items: NavItem[] }) {
@@ -26,6 +40,7 @@ export function BeheerNav({ items }: { items: NavItem[] }) {
                 )}
               >
                 {item.label}
+                <Pending />
               </NextLink>
             </li>
           );

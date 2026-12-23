@@ -45,13 +45,14 @@ export const getAdminContext = cache(async (): Promise<AdminContext> => {
   }
 
   // Profile and permissions, read with the user's own rights (RLS).
-  const [{ data: profile }, { data: permissions }] = await Promise.all([
+  // All three at once: one trip to the database instead of two after each other.
+  const [{ data: profile }, { data: permissions }, { data: roles }] = await Promise.all([
     db.from("profiles").select("id, email, full_name, role_id, active").eq("id", claims.sub).maybeSingle(),
     db.rpc("my_permissions"),
+    db.from("roles").select("id, name_nl"),
   ]);
   if (!profile || !profile.active) return { status: "no-access", userId: claims.sub, email };
-
-  const { data: role } = await db.from("roles").select("name_nl").eq("id", profile.role_id).maybeSingle();
+  const role = (roles ?? []).find((r) => r.id === profile.role_id);
 
   return {
     status: "ok",
