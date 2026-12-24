@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin/auth";
 import { checkAttempt } from "@/lib/admin/rate-limit";
 import { sameOrigin, siteOrigin } from "@/lib/admin/request-info";
+import { hasVerifiedMfa, isConfirmed } from "@/lib/admin/admin-status";
 import { beheerPaths } from "@/lib/admin/session-rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
@@ -167,10 +168,15 @@ export async function resetAdminMfa(_prev: AdminFormState, form: FormData): Prom
 }
 
 // ─────────────────── Pending invitations ──────────────────────
-async function pendingInvite(service: NonNullable<ReturnType<typeof createAdminClient>>, id: string) {
+/**
+ * An account that was never fully set up: invited, or the link was clicked
+ * but no authenticator app was added. Such an account cannot have worked in
+ * /beheer, so it may be sent a new link or removed. null for finished accounts.
+ */
+async function unfinishedAccount(service: NonNullable<ReturnType<typeof createAdminClient>>, id: string) {
   const { data } = await service.auth.admin.getUserById(id);
   const user = data.user;
-  if (!user || user.last_sign_in_at || user.email_confirmed_at) return null;
+  if (!user || hasVerifiedMfa(user)) return null;
   return user;
 }
 
@@ -178,30 +184,38 @@ export async function resendInvite(_prev: AdminFormState, form: FormData): Promi
   const { admin, db, service } = await authorise();
   const id = idSchema.safeParse(form.get("id"));
   if (!id.success) return { error: "Ongeldige aanvraag." };
-  const user = await pendingInvite(service, id.data);
-  if (!user?.email) return { error: "Deze uitnodiging is al geaccepteerd." };
+  const user = await unfinishedAccount(service, id.data);
+  if (!user?.email) return { error: "Dit account is al volledig ingesteld." };
   if ((await checkAttempt(`invite:${admin.id}`, 20, 60 * 60)) !== "allowed") {
     return { error: "Te veel uitnodigingen in korte tijd. Probeer het over een uur opnieuw." };
   }
-  const { error } = await service.auth.admin.inviteUserByEmail(user.email, {
-    redirectTo: `${await siteOrigin()}${beheerPaths.confirm}`,
-  });
-  if (error) return { error: "Opnieuw versturen is niet gelukt. Probeer het later nog eens." };
+  const redirectTo = `${await siteOrigin()}${beheerPaths.confirm}`;
+  // A confirmed address can't be invited again: send a link to choose a password instead.
+  const { error } = isConfirmed(user)
+    ? await service.auth.resetPasswordForEmail(user.email, { redirectTo })
+    : await service.auth.admin.inviteUserByEmail(user.email, { redirectTo });
+  if (error) {
+    console.error("resend invite failed", error.status);
+    return { error: "Versturen is niet gelukt. Supabase verstuurt maar enkele e-mails per uur; probeer het later nog eens." };
+  }
   await audit(db, "admin.invite_resent", id.data);
-  return { message: `Uitnodiging opnieuw verstuurd naar ${user.email}.` };
+  return { message: `Link om een wachtwoord te kiezen verstuurd naar ${user.email}.` };
 }
 
 export async function withdrawInvite(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const { db, service } = await authorise();
   const id = idSchema.safeParse(form.get("id"));
   if (!id.success) return { error: "Ongeldige aanvraag." };
-  const user = await pendingInvite(service, id.data);
-  if (!user) return { error: "Deze uitnodiging is al geaccepteerd; blokkeer het account in plaats daarvan." };
+  const user = await unfinishedAccount(service, id.data);
+  if (!user) return { error: "Dit account is al volledig ingesteld; trek de toegang in plaats daarvan in." };
+  // Someone who has logged in before keeps their account (and its history): revoke access instead.
+  const { data: profile } = await service.from("profiles").select("last_login_at").eq("id", id.data).maybeSingle();
+  if (profile?.last_login_at) return { error: "Dit account is al eens gebruikt; trek de toegang in plaats daarvan in." };
 
   // Log first: once the account is gone the profile reference is cleared.
   await audit(db, "admin.invite_withdrawn", id.data, { email: user.email ?? null });
   const { error } = await service.auth.admin.deleteUser(id.data);
   if (error) return { error: "Intrekken is niet gelukt." };
   revalidatePath(PAGE);
-  return { message: "Uitnodiging ingetrokken." };
+  return { message: "Account verwijderd. U kunt dit adres opnieuw uitnodigen." };
 }

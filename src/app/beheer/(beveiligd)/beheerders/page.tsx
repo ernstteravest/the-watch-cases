@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Beheerders" };
 const statusLabel: Record<AdminStatus, string> = {
   active: "Actief",
   invited: "Uitgenodigd",
+  unfinished: "Niet afgerond",
   deactivated: "Geblokkeerd",
 };
 
@@ -60,7 +61,7 @@ export default async function AdminsPage() {
                     className={cn(
                       "rounded-pill px-2.5 py-0.5 text-xs font-semibold",
                       a.status === "active" && "bg-[#e7f0ea] text-[#1f5a35]",
-                      a.status === "invited" && "bg-sand text-body",
+                      (a.status === "invited" || a.status === "unfinished") && "bg-sand text-body",
                       a.status === "deactivated" && "bg-[#fbeee8] text-accent-strong",
                     )}
                   >
@@ -77,6 +78,15 @@ export default async function AdminsPage() {
                   </dd>
                   <dt className="text-muted">Laatst ingelogd</dt>
                   <dd>{formatDateTime(a.lastLoginAt)}</dd>
+                  {a.status === "unfinished" && (
+                    <div className="col-span-2">
+                      <dt className="sr-only">Toelichting</dt>
+                      <dd className="text-muted">
+                        Heeft nog geen wachtwoord of tweestapsverificatie ingesteld. Stuur een nieuwe link, of laat {a.name} op de
+                        inlogpagina &quot;Wachtwoord vergeten?&quot; gebruiken.
+                      </dd>
+                    </div>
+                  )}
                   {a.status === "invited" && (
                     <>
                       <dt className="text-muted">Uitgenodigd</dt>

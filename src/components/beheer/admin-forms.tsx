@@ -132,15 +132,33 @@ export function AdminActions({ admin, roles }: { admin: AdminRow; roles: RoleOpt
     <div className="flex flex-col gap-4">
       {admin.status !== "deactivated" && <RoleForm admin={admin} roles={roles} />}
       <div className="flex flex-wrap gap-2">
-        {admin.status === "invited" && (
+        {(admin.status === "invited" || admin.status === "unfinished") && (
           <>
             <ActionButton action={resendInvite} id={admin.id}>
-              Uitnodiging opnieuw sturen
+              {admin.status === "invited" ? "Uitnodiging opnieuw sturen" : "Nieuwe link sturen"}
             </ActionButton>
-            <ActionButton action={withdrawInvite} id={admin.id} tone="danger" confirm={`Uitnodiging voor ${admin.email} intrekken?`}>
-              Uitnodiging intrekken
-            </ActionButton>
+            {!admin.lastLoginAt && (
+              <ActionButton
+                action={withdrawInvite}
+                id={admin.id}
+                tone="danger"
+                confirm={`Account van ${admin.email} helemaal verwijderen? Daarna kunt u dit adres opnieuw uitnodigen.`}
+              >
+                {admin.status === "invited" ? "Uitnodiging intrekken" : "Account verwijderen"}
+              </ActionButton>
+            )}
           </>
+        )}
+        {admin.status === "unfinished" && admin.lastLoginAt && (
+          <ActionButton
+            action={setAdminActive}
+            id={admin.id}
+            extra={{ active: "false" }}
+            tone="danger"
+            confirm={`Toegang van ${admin.name} intrekken? ${admin.name} kan dan direct niet meer inloggen.`}
+          >
+            Toegang intrekken
+          </ActionButton>
         )}
         {admin.status === "active" && admin.hasMfa && (
           <ActionButton

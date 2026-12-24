@@ -1,7 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
 
-export type AdminStatus = "active" | "invited" | "deactivated";
+import { adminStatus, hasVerifiedMfa, isConfirmed, type AdminStatus } from "./admin-status";
+
+export type { AdminStatus };
 
 export type AdminRow = {
   id: string;
@@ -43,9 +45,8 @@ export async function listAdministrators(): Promise<AdminRow[]> {
     profiles.map(async (p) => {
       const { data } = await db.auth.admin.getUserById(p.id);
       const user = data.user;
-      const accepted = Boolean(user?.last_sign_in_at || user?.email_confirmed_at);
-      const hasMfa = (user?.factors ?? []).some((f) => f.factor_type === "totp" && f.status === "verified");
-      const status: AdminStatus = !p.active ? "deactivated" : accepted ? "active" : "invited";
+      const hasMfa = hasVerifiedMfa(user);
+      const status = adminStatus({ active: p.active, confirmed: isConfirmed(user), hasMfa });
       return {
         id: p.id,
         email: p.email,
