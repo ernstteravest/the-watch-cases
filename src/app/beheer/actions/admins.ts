@@ -71,11 +71,15 @@ export async function inviteAdmin(_prev: AdminFormState, form: FormData): Promis
     data: { full_name: name },
   });
   if (error || !data.user) {
+    console.error("invite failed", error?.status, error?.code);
     const exists = error?.code === "email_exists" || error?.status === 422;
+    const tooMany = error?.code === "over_email_send_rate_limit" || error?.status === 429;
     return {
       error: exists
-        ? "Dit e-mailadres heeft al een account bij Supabase. Neem contact op met de ontwikkelaar."
-        : "De uitnodiging kon niet worden verstuurd. Probeer het later opnieuw.",
+        ? "Dit e-mailadres heeft al een account bij Supabase. Verwijder het daar eerst (Authentication → Users) of gebruik hieronder \"Nieuwe link sturen\"."
+        : tooMany
+          ? "Supabase verstuurt maar een paar e-mails per uur en die grens is bereikt. Probeer het over een uur opnieuw."
+          : "De uitnodiging kon niet worden verstuurd. Probeer het later opnieuw.",
     };
   }
 
@@ -195,7 +199,7 @@ export async function resendInvite(_prev: AdminFormState, form: FormData): Promi
     ? await service.auth.resetPasswordForEmail(user.email, { redirectTo })
     : await service.auth.admin.inviteUserByEmail(user.email, { redirectTo });
   if (error) {
-    console.error("resend invite failed", error.status);
+    console.error("resend invite failed", error.status, error.code);
     return { error: "Versturen is niet gelukt. Supabase verstuurt maar enkele e-mails per uur; probeer het later nog eens." };
   }
   await audit(db, "admin.invite_resent", id.data);
